@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { SITE } from '../data/portfolio';
+import type { LocalizedSite, PortfolioContent } from '../data/portfolio';
 
 interface ContactDrawerProps {
   open: boolean;
+  site: LocalizedSite;
+  ui: PortfolioContent['ui']['contactDrawer'];
   onClose: () => void;
 }
 
-export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
+export function ContactDrawer({ open, site, ui, onClose }: ContactDrawerProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -18,7 +20,7 @@ export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(SITE.email);
+      await navigator.clipboard.writeText(site.email);
     } catch {
       // Clipboard API may be unavailable
     }
@@ -46,13 +48,13 @@ export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
         <div>
           <div className="drawer-top">
             <h2 className="drawer-h2" id="drawer-heading">
-              Work with me
+              {ui.heading}
             </h2>
             <button
               ref={closeBtnRef}
               type="button"
               className="drawer-close"
-              aria-label="Close contact drawer"
+              aria-label={ui.closeAria}
               onClick={onClose}
             >
               ✕
@@ -60,24 +62,24 @@ export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
           </div>
 
           <div className="drawer-email-card">
-            <span className="muted-label">Email me</span>
+            <span className="muted-label">{ui.emailLabel}</span>
             <button type="button" className="drawer-email-btn" onClick={handleCopy}>
-              <span>{SITE.email}</span>
-              <span style={{ color: 'var(--accent)' }}>{copied ? 'Copied ✓' : 'Copy'}</span>
+              <span>{site.email}</span>
+              <span style={{ color: 'var(--accent)' }}>{copied ? ui.copied : ui.copy}</span>
             </button>
           </div>
 
           <div className="drawer-links">
-            <a href={SITE.githubUrl} target="_blank" rel="noreferrer" className="drawer-link">
+            <a href={site.githubUrl} target="_blank" rel="noreferrer" className="drawer-link">
               <span>GitHub</span>
-              <span className="muted-label">{SITE.githubHandle} ↗</span>
+              <span className="muted-label">{site.githubHandle} ↗</span>
             </a>
-            <a href={SITE.linkedinUrl} target="_blank" rel="noreferrer" className="drawer-link">
+            <a href={site.linkedinUrl} target="_blank" rel="noreferrer" className="drawer-link">
               <span>LinkedIn</span>
-              <span className="muted-label">Connect ↗</span>
+              <span className="muted-label">{ui.linkedinAction}</span>
             </a>
-            <a href={SITE.resumeUrl} download className="drawer-link">
-              <span>Resume</span>
+            <a href={site.resumeUrl} download className="drawer-link">
+              <span>{ui.resumeLabel}</span>
               <span className="muted-label">PDF ↓</span>
             </a>
           </div>
@@ -91,7 +93,7 @@ export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
             paddingTop: '14px',
           }}
         >
-          Brazil (UTC-3). Available for freelance, white-label, and contract web projects with agencies worldwide.
+          {ui.footerNote}
         </div>
       </aside>
     </>

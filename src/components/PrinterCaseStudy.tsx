@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
 import type Lenis from 'lenis';
-import type { CaseStudyData } from '../data/portfolio';
+import type { CaseStudyData, PortfolioContent } from '../data/portfolio';
 import type { RouteKey } from '../lib/router';
 import {
   PRINTER_SCROLL_STEP_PX,
@@ -19,6 +19,7 @@ export type PrinterMode = 'scrolljack' | 'sticky-runway' | 'static';
 
 interface PrinterCaseStudyProps {
   study: CaseStudyData;
+  ui: PortfolioContent['ui']['printer'];
   active: boolean;
   mode: PrinterMode;
   modalOpen: boolean;
@@ -44,12 +45,16 @@ interface SheetPhysicsMeta {
 
 export function PrinterCaseStudy({
   study,
+  ui,
   active,
   mode,
   modalOpen,
   onNavigate,
   onOpenLightbox,
 }: PrinterCaseStudyProps) {
+  const studyRef = useRef(study);
+  studyRef.current = study;
+  const sheetCount = study.sheets.length;
   const isScrolljack = mode === 'scrolljack';
   const isRunway = mode === 'sticky-runway';
   const usePhysics = mode !== 'static';
@@ -427,7 +432,7 @@ export function PrinterCaseStudy({
       const drag = state.drag;
       if (!drag) return;
       Composite.remove(engine.world, drag.constraint);
-      const sheet = study.sheets[drag.idx];
+      const sheet = studyRef.current.sheets[drag.idx];
       const body = state.bodies[drag.idx];
       const meta = state.metas[drag.idx];
       const el = sheetRefs.current[drag.idx];
@@ -572,7 +577,7 @@ export function PrinterCaseStudy({
       Engine.clear(engine);
       physicsRef.current = null;
     };
-  }, [active, mode, isScrolljack, isRunway, usePhysics, study]);
+  }, [active, mode, isScrolljack, isRunway, usePhysics, study.key, sheetCount]);
 
   function startCardDrag(e: React.PointerEvent<HTMLElement>, idx: number) {
     if (!isScrolljack) return;
@@ -741,7 +746,7 @@ export function PrinterCaseStudy({
 
       <section
         className={`case-page${isScrolljack ? ' case-page--scrolljack' : ''}`}
-        aria-label={`${study.title} Case Study`}
+        aria-label={`${study.title} ${ui.caseStudyAriaSuffix}`}
       >
         <div
           ref={runwayRef}
@@ -774,10 +779,10 @@ export function PrinterCaseStudy({
                 {usePhysics && (
                   <div className="printer-controls-actions">
                     <button type="button" className="printer-link" onClick={handleNextSheet}>
-                      Next sheet ↓
+                      {ui.nextSheet}
                     </button>
                     <button type="button" className="printer-link" onClick={handleReprint}>
-                      Reprint
+                      {ui.reprint}
                     </button>
                   </div>
                 )}
@@ -790,7 +795,7 @@ export function PrinterCaseStudy({
                 ref={bedRef}
                 className="print-bed--physics"
                 data-touch-scroll={isRunway ? 'true' : 'false'}
-                aria-label="Printed project cards"
+                aria-label={ui.printedCardsAria}
               >
                 {study.sheets.map((sheet, idx) => {
                   const isVisible = idx < printedCount;
@@ -838,7 +843,7 @@ export function PrinterCaseStudy({
                           >
                             {sheet.nextTitle}
                           </span>
-                          <span style={{ fontSize: '0.9rem' }}>Open ↗</span>
+                          <span style={{ fontSize: '0.9rem' }}>{ui.openTicket}</span>
                         </span>
                       </button>
                     );
@@ -879,7 +884,7 @@ export function PrinterCaseStudy({
                               if (sheet.src) onOpenLightbox(sheet.src, sheet.title);
                             }}
                           >
-                            Enlarge
+                            {ui.enlarge}
                           </button>
                         </div>
                       </div>
@@ -919,7 +924,7 @@ export function PrinterCaseStudy({
                         >
                           {sheet.nextTitle}
                         </span>
-                        <span style={{ fontSize: '0.9rem' }}>Open ↗</span>
+                        <span style={{ fontSize: '0.9rem' }}>{ui.openTicket}</span>
                       </button>
                     );
                   }
@@ -948,7 +953,7 @@ export function PrinterCaseStudy({
                           className="enlarge-cue"
                           onClick={() => sheet.src && onOpenLightbox(sheet.src, sheet.title)}
                         >
-                          Enlarge
+                          {ui.enlarge}
                         </button>
                       </div>
                     </article>
@@ -990,11 +995,11 @@ export function PrinterCaseStudy({
 
               <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', marginTop: '10px' }}>
                 <a className="rule-link" href={study.repoUrl} target="_blank" rel="noreferrer">
-                  View GitHub Repo ↗
+                  {ui.viewGithubRepo}
                 </a>
                 {study.liveUrl && (
                   <a className="rule-link" href={study.liveUrl} target="_blank" rel="noreferrer">
-                    {study.liveLabel ?? 'Open live site'} ↗
+                    {study.liveLabel ?? ui.openLiveFallback} ↗
                   </a>
                 )}
               </div>

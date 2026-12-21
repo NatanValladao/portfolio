@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { CRAFT_PILLARS } from '../data/portfolio';
+import type { CraftPillar, PortfolioContent } from '../data/portfolio';
 import { prefersReducedMotion } from '../lib/useLenis';
 
-export function CraftView() {
+interface CraftViewProps {
+  pillars: CraftPillar[];
+  ui: PortfolioContent['ui']['craft'];
+}
+
+export function CraftView({ pillars, ui }: CraftViewProps) {
   const [selected, setSelected] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pillar = CRAFT_PILLARS[selected];
+  const pillar = pillars[selected];
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -52,11 +57,11 @@ export function CraftView() {
   }, []);
 
   return (
-    <section className="craft-split" aria-label="Craft and Stack">
+    <section className="craft-split" aria-label={ui.sectionAriaLabel}>
       <div className="craft-upper">
         <div>
           <div className="pillar-list">
-            {CRAFT_PILLARS.map((item, idx) => (
+            {pillars.map((item, idx) => (
               <button
                 key={item.label}
                 type="button"
@@ -84,8 +89,8 @@ export function CraftView() {
       <div className="craft-wave-band">
         <canvas ref={canvasRef} className="craft-wave-canvas" aria-hidden="true" />
         <div className="craft-wave-meta">
-          <span>Canvas pixel wave</span>
-          <span>React 19, TypeScript, GSAP, Lenis, Matter.js, Cloudflare Workers</span>
+          <span>{ui.waveLabel}</span>
+          <span>{ui.waveStack}</span>
         </div>
       </div>
     </section>

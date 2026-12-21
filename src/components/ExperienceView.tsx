@@ -1,13 +1,19 @@
-import { EXPERIENCE_ROWS } from '../data/portfolio';
+import type { PortfolioContent } from '../data/portfolio';
 
-export function ExperienceView() {
+interface ExperienceViewProps {
+  rows: PortfolioContent['experienceRows'];
+  ui: PortfolioContent['ui']['experience'];
+}
+
+export function ExperienceView({ rows, ui }: ExperienceViewProps) {
   return (
-    <section className="dossier-wrap" aria-label="Experience">
+    <section className="dossier-wrap" aria-label={ui.sectionAriaLabel}>
       <h1 className="case-giant-h1">
-        Where I&apos;ve shipped<span className="title-dot">.</span>
+        {ui.heading}
+        <span className="title-dot">.</span>
       </h1>
       <div className="exp-table">
-        {EXPERIENCE_ROWS.map((row) => (
+        {rows.map((row) => (
           <div key={row.role} className="exp-row">
             <span className="muted-label tabular">{row.period}</span>
             <div>

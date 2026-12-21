@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
-import { DECK_CARDS } from '../data/portfolio';
+import type { PortfolioContent, RouteMeta } from '../data/portfolio';
 import type { RouteKey } from '../lib/router';
 import { REST_POSE, computeSpreadTargets } from '../lib/physics';
 import { prefersReducedMotion } from '../lib/useLenis';
 
 interface StackedPhysicsDeckProps {
   active: boolean;
+  cards: RouteMeta[];
+  ui: PortfolioContent['ui']['deck'];
   onNavigate: (route: RouteKey, originRect?: DOMRect) => void;
 }
 
@@ -110,7 +112,7 @@ function isFineHover(): boolean {
   );
 }
 
-export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckProps) {
+export function StackedPhysicsDeck({ active, cards, ui, onNavigate }: StackedPhysicsDeckProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [spread, setSpread] = useState(false);
@@ -133,7 +135,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
     const s = stateRef.current;
     if (!reduced) {
       s.engine = Engine.create({ gravity: { x: 0, y: 0 } });
-      s.bodies = DECK_CARDS.map((_, i) => {
+      s.bodies = cards.map((_, i) => {
         const body = Bodies.rectangle(REST_POSE[i].x, REST_POSE[i].y, 180, 210, {
           frictionAir: 0.16,
           density: 0.002,
@@ -149,7 +151,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
     function tick() {
       if (active) {
         if (reduced) {
-          DECK_CARDS.forEach((_, i) => {
+          cards.forEach((_, i) => {
             const el = cardRefs.current[i];
             if (!el) return;
             const target = s.targets[i];
@@ -158,8 +160,8 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
             const rot = s.hoveredIdx === i ? 0 : target.tRot;
             el.style.transform = `translate3d(${target.tx}px, ${target.ty + liftY}px, 0) rotate(${rot}deg) scale(${sc})`;
           });
-        } else if (s.engine && s.bodies.length === DECK_CARDS.length) {
-          DECK_CARDS.forEach((_, i) => {
+        } else if (s.engine && s.bodies.length === cards.length) {
+          cards.forEach((_, i) => {
             const body = s.bodies[i];
             const target = s.targets[i];
             const targetY = target.ty + (s.hoveredIdx === i ? -22 : 0);
@@ -176,7 +178,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
 
           Engine.update(s.engine, 1000 / 60);
 
-          DECK_CARDS.forEach((_, i) => {
+          cards.forEach((_, i) => {
             const el = cardRefs.current[i];
             const body = s.bodies[i];
             if (!el || !body) return;
@@ -201,7 +203,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
       s.engine = null;
       s.bodies = [];
     };
-  }, [active]);
+  }, [active, cards.length]);
 
   // Tapping empty background on touch devices re-stacks the dealt deck
   useEffect(() => {
@@ -245,7 +247,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
     } else {
       s.hoveredIdx = -1;
       s.targets = REST_POSE.map((p) => ({ tx: p.x, ty: p.y, tRot: p.rot }));
-      DECK_CARDS.forEach((_, idx) => {
+      cards.forEach((_, idx) => {
         const el = cardRefs.current[idx];
         if (el) el.style.zIndex = String(REST_POSE[idx].z);
       });
@@ -253,7 +255,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
   }
 
   return (
-    <section className="deck-wrap" aria-label="Portfolio Deck">
+    <section className="deck-wrap" aria-label={ui.sectionAriaLabel}>
       <div
         ref={stageRef}
         className="deck-stage"
@@ -269,7 +271,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
           }
         }}
       >
-        {DECK_CARDS.map((card, i) => (
+        {cards.map((card, i) => (
           <button
             key={card.key}
             ref={(el) => {
@@ -320,7 +322,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
           applySpread(!spread);
         }}
       >
-        {spread ? 'Stack cards' : 'Tap deck to deal'}
+        {spread ? ui.stackCards : ui.dealCards}
       </button>
     </section>
   );

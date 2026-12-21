@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { SITE } from '../data/portfolio';
+import type { LocalizedSite, PortfolioContent } from '../data/portfolio';
 
 interface FloatingPillProps {
+  site: LocalizedSite;
+  ui: PortfolioContent['ui']['floatingPill'];
   externalStatus: string | null;
   onCopyEmail: () => void;
 }
 
-export function FloatingPill({ externalStatus, onCopyEmail }: FloatingPillProps) {
+export function FloatingPill({ site, ui, externalStatus, onCopyEmail }: FloatingPillProps) {
   const [mode, setMode] = useState<'resume' | 'email'>('resume');
   const [paused, setPaused] = useState(false);
 
@@ -22,16 +24,16 @@ export function FloatingPill({ externalStatus, onCopyEmail }: FloatingPillProps)
   const label = externalStatus
     ? externalStatus
     : mode === 'resume'
-      ? 'Take the resume with you'
-      : 'Copy my email';
+      ? ui.resumePrompt
+      : ui.emailPrompt;
 
   function handleMessageClick() {
     if (mode === 'email') {
       onCopyEmail();
     } else {
       const a = document.createElement('a');
-      a.href = SITE.resumeUrl;
-      a.download = 'Natan-Valladao-Resume.pdf';
+      a.href = site.resumeUrl;
+      a.download = site.resumeDownloadName;
       a.click();
     }
   }
@@ -39,11 +41,11 @@ export function FloatingPill({ externalStatus, onCopyEmail }: FloatingPillProps)
   return (
     <aside
       className="floating-pill"
-      aria-label="Quick contact actions"
+      aria-label={ui.ariaLabel}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <img src={SITE.portraitUrl} alt="" className="pill-avatar" />
+      <img src={site.portraitUrl} alt="" className="pill-avatar" />
       <button type="button" className="pill-msg-btn" data-mode={mode} onClick={handleMessageClick}>
         {label}
       </button>
@@ -51,8 +53,8 @@ export function FloatingPill({ externalStatus, onCopyEmail }: FloatingPillProps)
         <button
           type="button"
           className="pill-tool"
-          title="Copy email"
-          aria-label="Copy email address"
+          title={ui.copyEmailTitle}
+          aria-label={ui.copyEmailAria}
           onClick={onCopyEmail}
         >
           <svg
@@ -71,10 +73,10 @@ export function FloatingPill({ externalStatus, onCopyEmail }: FloatingPillProps)
         </button>
         <a
           className="pill-tool"
-          href={SITE.resumeUrl}
+          href={site.resumeUrl}
           download
-          title="Download resume"
-          aria-label="Download resume PDF"
+          title={ui.downloadResumeTitle}
+          aria-label={ui.downloadResumeAria}
         >
           <svg
             width="14"

@@ -1,10 +1,10 @@
 import { renderToString } from 'react-dom/server';
 import App from './App';
-import { ROUTE_MAP, SITE } from './data/portfolio';
-import { ALL_ROUTES, routeToPath, type RouteKey } from './lib/router';
+import { PORTFOLIO_BY_LOCALE } from './data/portfolio';
+import { ALL_LOCALES, ALL_ROUTES, routeToPath, type Locale, type RouteKey } from './lib/router';
 
-export { ALL_ROUTES, ROUTE_MAP, SITE, routeToPath };
+export { ALL_LOCALES, ALL_ROUTES, PORTFOLIO_BY_LOCALE, routeToPath, type Locale, type RouteKey };
 
-export function render(route: RouteKey): string {
-  return renderToString(<App initialRoute={route} />);
+export function render(route: RouteKey, locale: Locale = 'en'): string {
+  return renderToString(<App initialRoute={route} initialLocale={locale} />);
 }

@@ -127,4 +127,59 @@ describe('App & Physics', () => {
     fireEvent.click(container.querySelector('.home-h1')!);
     expect(stage.getAttribute('data-spread')).toBe('false');
   });
+
+  it('renders PT-BR copy and /curriculo.pdf links when initialized on pt locale', () => {
+    render(<App initialRoute="home" initialLocale="pt" />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('do zero ao ar');
+    expect(screen.getByRole('button', { name: /fale comigo/i })).toBeTruthy();
+    expect(document.documentElement.lang).toBe('pt-BR');
+    const cvLinks = screen.getAllByRole('link', { name: /baixar currículo em pdf/i });
+    expect(cvLinks.length).toBeGreaterThanOrEqual(2);
+    for (const link of cvLinks) {
+      expect(link.getAttribute('href')).toBe('/curriculo.pdf');
+    }
+  });
+
+  it('toggles cleanly between EN and PT on home without altering EN copy', () => {
+    window.history.replaceState(null, '', '/');
+    render(<App initialRoute="home" initialLocale="en" />);
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('built to ship');
+    expect(screen.getByRole('button', { name: /work with me/i })).toBeTruthy();
+    for (const link of screen.getAllByRole('link', { name: /download resume pdf/i })) {
+      expect(link.getAttribute('href')).toBe('/resume.pdf');
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'PT' }));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('do zero ao ar');
+    expect(screen.getByRole('button', { name: /fale comigo/i })).toBeTruthy();
+    expect(document.documentElement.lang).toBe('pt-BR');
+    expect(window.location.pathname).toBe('/pt');
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('built to ship');
+    expect(screen.getByRole('button', { name: /work with me/i })).toBeTruthy();
+    for (const link of screen.getAllByRole('link', { name: /download resume pdf/i })) {
+      expect(link.getAttribute('href')).toBe('/resume.pdf');
+    }
+    expect(document.documentElement.lang).toBe('en');
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('preserves the current inner route when toggling EN and PT', () => {
+    window.history.replaceState(null, '', '/work/dito');
+    render(<App initialRoute="dito" initialLocale="en" />);
+
+    expect(screen.getByText('Role')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /view github repo/i })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'PT' }));
+    expect(window.location.pathname).toBe('/pt/work/dito');
+    expect(screen.getByText('Papel')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /ver código no github/i })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(window.location.pathname).toBe('/work/dito');
+    expect(screen.getByText('Role')).toBeTruthy();
+  });
 });

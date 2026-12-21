@@ -422,7 +422,78 @@ body[data-menu="open"] .page-shell > * {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+.lang-btn {
+  padding: 4px 2px;
+  color: var(--ink-muted);
+  font-weight: 400;
+  transition: color 160ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.lang-btn:active {
+  transform: scale(0.95);
+}
+
+.lang-btn[aria-pressed="true"] {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lang-btn:hover {
+    color: var(--ink-primary);
+  }
+}
+
+.lang-sep {
+  width: 1px;
+  height: 11px;
+  background: var(--hairline);
+  display: inline-block;
+}
+
+@media (max-width: 480px) {
+  .topbar-inner {
+    padding-inline: 14px;
+    gap: 10px;
+  }
+
+  .brand-btn {
+    font-size: 0.92rem;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .topbar-right {
+    gap: 10px;
+  }
+
+  .lang-toggle {
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+
+  .collab-btn {
+    font-size: 0.84rem;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .collab-circle {
+    width: 28px;
+    height: 28px;
+  }
 }
 
 .collab-btn {

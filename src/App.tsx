@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { CASE_STUDIES, ROUTE_MAP, SITE } from './data/portfolio';
+import { getPortfolioContent } from './data/portfolio';
 import { computeSpreadTargets } from './lib/physics';
-import { parseRoute, routeToPath, type RouteKey } from './lib/router';
+import { parseLocation, routeToPath, type Locale, type RouteKey } from './lib/router';
 import { prefersReducedMotion, usePageLenis } from './lib/useLenis';
 import { AboutView } from './components/AboutView';
 import { ContactDrawer } from './components/ContactDrawer';
@@ -22,6 +22,7 @@ export { computeSpreadTargets };
 
 interface AppProps {
   initialRoute?: RouteKey;
+  initialLocale?: Locale;
 }
 
 function getBrtClock(): string {
@@ -37,12 +38,23 @@ function getBrtClock(): string {
   }
 }
 
-export function App({ initialRoute }: AppProps) {
+export function App({ initialRoute, initialLocale }: AppProps) {
   const [route, setRoute] = useState<RouteKey>(() => {
     if (initialRoute) return initialRoute;
-    if (typeof window !== 'undefined') return parseRoute(window.location.pathname);
+    if (typeof window !== 'undefined') return parseLocation(window.location.pathname).route;
     return 'home';
   });
+
+  const [locale, setLocale] = useState<Locale>(() => {
+    if (initialLocale) return initialLocale;
+    if (typeof window !== 'undefined') return parseLocation(window.location.pathname).locale;
+    return 'en';
+  });
+
+  const localeRef = useRef<Locale>(locale);
+  localeRef.current = locale;
+
+  const content = getPortfolioContent(locale);
 
   const [isDesktop, setIsDesktop] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -90,23 +102,26 @@ export function App({ initialRoute }: AppProps) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopState = () => {
+      const next = parseLocation(window.location.pathname);
       setMenuOpen(false);
       setDrawerOpen(false);
       setLightbox(null);
-      setRoute(parseRoute(window.location.pathname));
+      setRoute(next.route);
+      setLocale(next.locale);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Sync document metadata on route change
+  // Sync document lang & metadata on route or locale change
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const meta = ROUTE_MAP[route];
+    const meta = content.routeMap[route];
+    document.documentElement.lang = content.site.htmlLang;
     document.title = meta.pageTitle;
     const desc = document.querySelector('meta[name="description"]');
     if (desc) desc.setAttribute('content', meta.description);
-  }, [route]);
+  }, [route, locale, content]);
 
   // Body state attributes for tilted sheet menu & desktop printer scrolljack lock
   const isPrinterRoute = route === 'dito' || route === 'vip';
@@ -154,12 +169,24 @@ export function App({ initialRoute }: AppProps) {
 
   async function handleCopyEmail(customMessage?: string) {
     try {
-      await navigator.clipboard.writeText(SITE.email);
+      await navigator.clipboard.writeText(content.site.email);
     } catch {
       // Clipboard may be blocked in headless test environments
     }
-    setPillStatus(customMessage ?? `Copied ${SITE.email} ✓`);
+    setPillStatus(customMessage ?? content.ui.home.copiedEmailFull);
     window.setTimeout(() => setPillStatus(null), 1900);
+  }
+
+  function handleToggleLocale(nextLocale: Locale) {
+    if (nextLocale === locale) return;
+    setLocale(nextLocale);
+    setPillStatus(null);
+    if (typeof window !== 'undefined') {
+      const nextPath = routeToPath(route, nextLocale);
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState(null, '', nextPath);
+      }
+    }
   }
 
   function commitRoute(next: RouteKey) {
@@ -167,7 +194,7 @@ export function App({ initialRoute }: AppProps) {
     setDrawerOpen(false);
     setLightbox(null);
     if (typeof window !== 'undefined') {
-      const nextPath = routeToPath(next);
+      const nextPath = routeToPath(next, localeRef.current);
       if (window.location.pathname !== nextPath) {
         window.history.pushState(null, '', nextPath);
       }
@@ -188,7 +215,7 @@ export function App({ initialRoute }: AppProps) {
     transitionIdRef.current += 1;
     setTransitionRequest({
       id: transitionIdRef.current,
-      target: ROUTE_MAP[next],
+      target: content.routeMap[next],
       originRect: originRect
         ? {
             left: originRect.left,
@@ -207,6 +234,8 @@ export function App({ initialRoute }: AppProps) {
       <TiltedMenu
         open={menuOpen}
         route={route}
+        locale={locale}
+        content={content}
         brtClock={brtClock}
         onClose={() => {
           setMenuOpen(false);
@@ -226,9 +255,12 @@ export function App({ initialRoute }: AppProps) {
       >
         <TopBar
           route={route}
+          locale={locale}
+          content={content}
           brtClock={brtClock}
           menuOpen={menuOpen}
           onNavigate={navigateTo}
+          onChangeLocale={handleToggleLocale}
           onOpenDrawer={() => setDrawerOpen(true)}
           onOpenMenu={() => setMenuOpen(true)}
           menuBtnRef={menuBtnRef}
@@ -241,14 +273,12 @@ export function App({ initialRoute }: AppProps) {
               <div className="home-arc" aria-hidden="true" />
 
               <div className="home-upper">
-                <p className="intro-blurb">
-                  I design and build custom React and Next.js sites for remote agencies, from Figma comps to live deploys.
-                </p>
+                <p className="intro-blurb">{content.ui.home.introBlurb}</p>
 
-                <div className="social-strip" aria-label="Links">
+                <div className="social-strip" aria-label={content.ui.home.linksAriaLabel}>
                   <a
                     className="social-link"
-                    href={SITE.githubUrl}
+                    href={content.site.githubUrl}
                     target="_blank"
                     rel="noreferrer"
                     title="GitHub"
@@ -260,7 +290,7 @@ export function App({ initialRoute }: AppProps) {
                   </a>
                   <a
                     className="social-link"
-                    href={SITE.linkedinUrl}
+                    href={content.site.linkedinUrl}
                     target="_blank"
                     rel="noreferrer"
                     title="LinkedIn"
@@ -273,9 +303,9 @@ export function App({ initialRoute }: AppProps) {
                   <button
                     type="button"
                     className="social-link"
-                    title="Copy email"
-                    aria-label="Copy email address"
-                    onClick={() => handleCopyEmail('Copied email ✓')}
+                    title={content.ui.home.copyEmailTitle}
+                    aria-label={content.ui.home.copyEmailAria}
+                    onClick={() => handleCopyEmail(content.ui.home.copiedEmailShort)}
                   >
                     <svg
                       width="16"
@@ -293,11 +323,11 @@ export function App({ initialRoute }: AppProps) {
                   </button>
                   <a
                     className="social-link"
-                    href={SITE.ditoUrl}
+                    href={content.site.ditoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    title="Dito Live"
-                    aria-label="Dito Live Site"
+                    title={content.ui.home.ditoLiveTitle}
+                    aria-label={content.ui.home.ditoLiveAria}
                   >
                     <svg
                       width="15"
@@ -315,10 +345,10 @@ export function App({ initialRoute }: AppProps) {
                   </a>
                   <a
                     className="social-link"
-                    href={SITE.resumeUrl}
+                    href={content.site.resumeUrl}
                     download
-                    title="Resume PDF"
-                    aria-label="Download Resume PDF"
+                    title={content.ui.home.resumeTitle}
+                    aria-label={content.ui.home.resumeAria}
                   >
                     <svg
                       width="15"
@@ -339,19 +369,25 @@ export function App({ initialRoute }: AppProps) {
 
               <div className="home-headline-wrap">
                 <h1 className="home-h1">
-                  <span className="title-setup">Web design,</span>
+                  <span className="title-setup">{content.ui.home.h1Setup}</span>
                   <br />
-                  built to ship<span className="title-dot">.</span>
+                  {content.ui.home.h1Main}<span className="title-dot">.</span>
                 </h1>
               </div>
 
-              <StackedPhysicsDeck active={route === 'home'} onNavigate={navigateTo} />
+              <StackedPhysicsDeck
+                active={route === 'home'}
+                cards={content.deckCards}
+                ui={content.ui.deck}
+                onNavigate={navigateTo}
+              />
             </main>
         )}
 
         {route === 'dito' && (
           <PrinterCaseStudy
-            study={CASE_STUDIES.dito}
+            study={content.caseStudies.dito}
+            ui={content.ui.printer}
             active={route === 'dito'}
             mode={printerMode}
             modalOpen={menuOpen || drawerOpen || Boolean(lightbox)}
@@ -362,7 +398,8 @@ export function App({ initialRoute }: AppProps) {
 
         {route === 'vip' && (
           <PrinterCaseStudy
-            study={CASE_STUDIES.vip}
+            study={content.caseStudies.vip}
+            ui={content.ui.printer}
             active={route === 'vip'}
             mode={printerMode}
             modalOpen={menuOpen || drawerOpen || Boolean(lightbox)}
@@ -371,28 +408,43 @@ export function App({ initialRoute }: AppProps) {
           />
         )}
 
-        {route === 'craft' && <CraftView />}
+        {route === 'craft' && <CraftView pillars={content.craftPillars} ui={content.ui.craft} />}
 
-        {route === 'experience' && <ExperienceView />}
+        {route === 'experience' && (
+          <ExperienceView rows={content.experienceRows} ui={content.ui.experience} />
+        )}
 
         {route === 'about' && (
-          <AboutView brtClock={brtClock} onOpenContact={() => setDrawerOpen(true)} />
+          <AboutView
+            site={content.site}
+            ui={content.ui.about}
+            brtClock={brtClock}
+            onOpenContact={() => setDrawerOpen(true)}
+          />
         )}
       </div>
 
       <ContactDrawer
         open={drawerOpen}
+        site={content.site}
+        ui={content.ui.contactDrawer}
         onClose={() => {
           setDrawerOpen(false);
           drawerBtnRef.current?.focus();
         }}
       />
 
-      <FloatingPill externalStatus={pillStatus} onCopyEmail={() => handleCopyEmail()} />
+      <FloatingPill
+        site={content.site}
+        ui={content.ui.floatingPill}
+        externalStatus={pillStatus}
+        onCopyEmail={() => handleCopyEmail()}
+      />
 
       <LightboxModal
         src={lightbox?.src ?? null}
         caption={lightbox?.caption ?? ''}
+        ui={content.ui.lightbox}
         onClose={() => setLightbox(null)}
       />
 

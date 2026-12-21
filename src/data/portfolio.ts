@@ -1,4 +1,5 @@
-import type { RouteKey } from '../lib/router';
+import type { Locale, RouteKey } from '../lib/router';
+import { PT_CONTENT } from './portfolio.pt';
 
 export interface RouteMeta {
   key: RouteKey;
@@ -351,3 +352,241 @@ export const EXPERIENCE_ROWS = [
     meta: 'Brazil (UTC-3)',
   },
 ];
+
+export interface LocalizedSite {
+  name: string;
+  role: string;
+  email: string;
+  githubUrl: string;
+  githubHandle: string;
+  linkedinUrl: string;
+  ditoUrl: string;
+  resumeUrl: string;
+  resumeDownloadName: string;
+  portraitUrl: string;
+  domain: string;
+  htmlLang: string;
+  ogLocale: string;
+}
+
+export interface UiCopy {
+  topBar: {
+    brandAriaLabel: string;
+    clockPrefix: string;
+    navAriaLabel: string;
+    workWithMe: string;
+    menu: string;
+    langToggleAriaLabel: string;
+  };
+  home: {
+    introBlurb: string;
+    linksAriaLabel: string;
+    copyEmailTitle: string;
+    copyEmailAria: string;
+    copiedEmailShort: string;
+    copiedEmailFull: string;
+    ditoLiveTitle: string;
+    ditoLiveAria: string;
+    resumeTitle: string;
+    resumeAria: string;
+    h1Setup: string;
+    h1Main: string;
+  };
+  deck: {
+    sectionAriaLabel: string;
+    stackCards: string;
+    dealCards: string;
+  };
+  printer: {
+    caseStudyAriaSuffix: string;
+    nextSheet: string;
+    reprint: string;
+    printedCardsAria: string;
+    openTicket: string;
+    enlarge: string;
+    viewGithubRepo: string;
+    openLiveFallback: string;
+  };
+  craft: {
+    sectionAriaLabel: string;
+    waveLabel: string;
+    waveStack: string;
+  };
+  experience: {
+    sectionAriaLabel: string;
+    heading: string;
+  };
+  about: {
+    sectionAriaLabel: string;
+    portraitAlt: string;
+    heading: string;
+    bio: string;
+    workWithMe: string;
+    resumePdf: string;
+  };
+  contactDrawer: {
+    heading: string;
+    closeAria: string;
+    emailLabel: string;
+    copy: string;
+    copied: string;
+    linkedinAction: string;
+    resumeLabel: string;
+    footerNote: string;
+  };
+  tiltedMenu: {
+    menuAriaLabel: string;
+    close: string;
+    routesAriaLabel: string;
+    sayHello: string;
+    copied: string;
+    availabilityLabel: string;
+    availabilityValue: string;
+    locationLabel: string;
+    clockPrefix: string;
+    elsewhereLabel: string;
+    cvLabel: string;
+  };
+  floatingPill: {
+    ariaLabel: string;
+    resumePrompt: string;
+    emailPrompt: string;
+    copyEmailTitle: string;
+    copyEmailAria: string;
+    downloadResumeTitle: string;
+    downloadResumeAria: string;
+  };
+  lightbox: {
+    defaultAria: string;
+    close: string;
+  };
+}
+
+export interface PortfolioContent {
+  site: LocalizedSite;
+  routes: RouteMeta[];
+  routeMap: Record<RouteKey, RouteMeta>;
+  deckCards: RouteMeta[];
+  caseStudies: Record<'dito' | 'vip', CaseStudyData>;
+  craftPillars: CraftPillar[];
+  experienceRows: Array<{ period: string; role: string; summary: string; meta: string }>;
+  ui: UiCopy;
+}
+
+export const EN_CONTENT: PortfolioContent = {
+  site: {
+    ...SITE,
+    resumeDownloadName: 'Natan-Valladao-Resume.pdf',
+    htmlLang: 'en',
+    ogLocale: 'en_US',
+  },
+  routes: ROUTE_LIST,
+  routeMap: ROUTE_MAP,
+  deckCards: DECK_CARDS,
+  caseStudies: CASE_STUDIES,
+  craftPillars: CRAFT_PILLARS,
+  experienceRows: EXPERIENCE_ROWS,
+  ui: {
+    topBar: {
+      brandAriaLabel: 'Natan Valladão Home',
+      clockPrefix: 'Brazil',
+      navAriaLabel: 'Sections',
+      workWithMe: 'Work with me',
+      menu: 'Menu',
+      langToggleAriaLabel: 'Language',
+    },
+    home: {
+      introBlurb:
+        'I design and build custom React and Next.js sites for remote agencies, from Figma comps to live deploys.',
+      linksAriaLabel: 'Links',
+      copyEmailTitle: 'Copy email',
+      copyEmailAria: 'Copy email address',
+      copiedEmailShort: 'Copied email ✓',
+      copiedEmailFull: `Copied ${SITE.email} ✓`,
+      ditoLiveTitle: 'Dito Live',
+      ditoLiveAria: 'Dito Live Site',
+      resumeTitle: 'Resume PDF',
+      resumeAria: 'Download Resume PDF',
+      h1Setup: 'Web design,',
+      h1Main: 'built to ship',
+    },
+    deck: {
+      sectionAriaLabel: 'Portfolio Deck',
+      stackCards: 'Stack cards',
+      dealCards: 'Tap deck to deal',
+    },
+    printer: {
+      caseStudyAriaSuffix: 'Case Study',
+      nextSheet: 'Next sheet ↓',
+      reprint: 'Reprint',
+      printedCardsAria: 'Printed project cards',
+      openTicket: 'Open ↗',
+      enlarge: 'Enlarge',
+      viewGithubRepo: 'View GitHub Repo ↗',
+      openLiveFallback: 'Open live site',
+    },
+    craft: {
+      sectionAriaLabel: 'Craft and Stack',
+      waveLabel: 'Canvas pixel wave',
+      waveStack: 'React 19, TypeScript, GSAP, Lenis, Matter.js, Cloudflare Workers',
+    },
+    experience: {
+      sectionAriaLabel: 'Experience',
+      heading: "Where I've shipped",
+    },
+    about: {
+      sectionAriaLabel: 'About Natan Valladão',
+      portraitAlt: 'Portrait of Natan Valladão',
+      heading: "Hey, I'm Natan",
+      bio: "I'm a front-end developer and web designer in Brazil (UTC-3), overlapping US and European work hours. I'm Cambridge FCE certified, spent three years on a remote English-first product team, and understand conversion tracking and technical SEO, so I plug straight into agency delivery without hand-holding.",
+      workWithMe: 'Work with me ↗',
+      resumePdf: 'Resume PDF ↓',
+    },
+    contactDrawer: {
+      heading: 'Work with me',
+      closeAria: 'Close contact drawer',
+      emailLabel: 'Email me',
+      copy: 'Copy',
+      copied: 'Copied ✓',
+      linkedinAction: 'Connect ↗',
+      resumeLabel: 'Resume',
+      footerNote:
+        'Brazil (UTC-3). Available for freelance, white-label, and contract web projects with agencies worldwide.',
+    },
+    tiltedMenu: {
+      menuAriaLabel: 'Navigation Menu',
+      close: 'Close',
+      routesAriaLabel: 'Routes',
+      sayHello: 'Say hello',
+      copied: 'Copied ✓',
+      availabilityLabel: 'Availability',
+      availabilityValue: 'Open for agency contracts',
+      locationLabel: 'Location',
+      clockPrefix: 'Brazil',
+      elsewhereLabel: 'Elsewhere',
+      cvLabel: 'CV ↓',
+    },
+    floatingPill: {
+      ariaLabel: 'Quick contact actions',
+      resumePrompt: 'Take the resume with you',
+      emailPrompt: 'Copy my email',
+      copyEmailTitle: 'Copy email',
+      copyEmailAria: 'Copy email address',
+      downloadResumeTitle: 'Download resume',
+      downloadResumeAria: 'Download resume PDF',
+    },
+    lightbox: {
+      defaultAria: 'Preview',
+      close: 'Close',
+    },
+  },
+};
+
+export const PORTFOLIO_BY_LOCALE: Record<Locale, PortfolioContent> = {
+  en: EN_CONTENT,
+  pt: PT_CONTENT,
+};
+
+export function getPortfolioContent(locale: Locale): PortfolioContent {
+  return PORTFOLIO_BY_LOCALE[locale];
+}
