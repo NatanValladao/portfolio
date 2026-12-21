@@ -18,14 +18,36 @@ export function computeSpreadTargets(
   isMobile: boolean,
   rng: () => number = Math.random,
 ): CardPose[] {
+  if (isMobile) {
+    // Staggered 2-row scatter (3 top / 2 bottom) so every card title stays readable on mobile
+    const safeW = stageWidth > 0 ? stageWidth : 358;
+    const maxX = Math.max(58, (safeW - cardWidth - 12) / 2);
+
+    return [0, 1, 2, 3, 4].map((slotIdx) => {
+      const isTop = slotIdx < 3;
+      const col = isTop ? slotIdx - 1 : slotIdx === 3 ? -1 : 1;
+      const baseX = isTop ? col * Math.min(108, maxX) : col * Math.min(76, maxX * 0.76);
+      const baseY = isTop ? -80 : 80;
+      const rotBias = isTop ? col * 4.5 : col * -3.5;
+      const jx = (rng() - 0.5) * 12;
+      const jy = (rng() - 0.5) * 10;
+      const jRot = (rng() - 0.5) * 9 + rotBias;
+      return {
+        tx: Math.max(-maxX, Math.min(maxX, baseX + jx)),
+        ty: baseY + jy,
+        tRot: jRot,
+      };
+    });
+  }
+
   const safeW = stageWidth > 0 ? stageWidth : 1000;
   const maxOffset = Math.max(66, (safeW - cardWidth - 24) / 2);
-  const step = isMobile ? Math.min(40, maxOffset / 2) : Math.min(196, maxOffset / 2);
+  const step = Math.min(196, maxOffset / 2);
 
   return [0, 1, 2, 3, 4].map((slotIdx) => {
     const base = slotIdx - 2;
-    const jx = (rng() - 0.5) * (isMobile ? 16 : 32);
-    const jy = (rng() - 0.5) * (isMobile ? 22 : 30);
+    const jx = (rng() - 0.5) * 32;
+    const jy = (rng() - 0.5) * 30;
     const jRot = (rng() - 0.5) * 16 + base * 2.4;
     return {
       tx: Math.max(-maxOffset, Math.min(maxOffset, base * step + jx)),
@@ -52,13 +74,15 @@ export function computeEjectionImpulse(
   rng: () => number = Math.random,
   velocityScale = 1,
 ): EjectionImpulse {
-  const safeBed = Math.max(360, bedWidth);
+  const safeBed = Math.max(260, bedWidth);
   const centerX = safeBed * 0.5;
   const sideBias = sheetIndex % 2 === 0 ? -1 : 1;
   const clampedScale = Math.max(0.75, Math.min(1.5, velocityScale));
+  const offsetBase = Math.min(36, safeBed * 0.08);
+  const offsetSpan = Math.min(34, safeBed * 0.08);
 
   return {
-    spawnX: centerX + sideBias * (36 + rng() * 34),
+    spawnX: centerX + sideBias * (offsetBase + rng() * offsetSpan),
     vx: sideBias * (1.6 + rng() * 1.4) * clampedScale,
     vy: (4.8 + rng() * 1.6) * clampedScale,
     angularVelocity: sideBias * (0.024 + rng() * 0.022),
@@ -94,4 +118,10 @@ export function computeVirtualSheetCount(
   const safeStep = Math.max(1, stepPx);
   const raw = Math.floor((Math.max(0, animatedScroll) + safeStep * 0.45) / safeStep) + 1;
   return Math.min(totalSheets, Math.max(1, raw));
+}
+
+export function computeRunwaySheetCount(progress: number, totalSheets: number): number {
+  if (totalSheets <= 1) return totalSheets;
+  const p = Math.max(0, Math.min(1, progress));
+  return Math.min(totalSheets, Math.max(1, Math.floor(p * (totalSheets - 1) + 0.35) + 1));
 }

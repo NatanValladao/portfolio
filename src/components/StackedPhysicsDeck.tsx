@@ -103,6 +103,13 @@ function CardArtwork({ route }: { route: RouteKey }) {
   }
 }
 
+function isFineHover(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)').matches)
+  );
+}
+
 export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -196,6 +203,19 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
     };
   }, [active]);
 
+  // Tapping empty background on touch devices re-stacks the dealt deck
+  useEffect(() => {
+    if (!active || !spread || typeof window === 'undefined') return;
+    const onOutsideClick = (e: MouseEvent) => {
+      if (isFineHover() || !stateRef.current.isSpread) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.deck-card, .deck-mobile-toggle')) return;
+      applySpread(false);
+    };
+    window.addEventListener('click', onOutsideClick);
+    return () => window.removeEventListener('click', onOutsideClick);
+  }, [active, spread]);
+
   function applySpread(nextSpread: boolean) {
     const s = stateRef.current;
     s.dealTimers.forEach((id) => window.clearTimeout(id));
@@ -206,7 +226,7 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
     if (nextSpread) {
       const w = stageRef.current?.clientWidth || 1000;
       const isMob = typeof window !== 'undefined' && window.innerWidth < 1024;
-      const spreadTargets = computeSpreadTargets(w, isMob ? 176 : 192, isMob);
+      const spreadTargets = computeSpreadTargets(w, isMob ? 136 : 192, isMob);
       spreadTargets.forEach((target, idx) => {
         const timerId = window.setTimeout(() => {
           s.targets[idx] = target;
@@ -239,12 +259,12 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
         className="deck-stage"
         data-spread={String(spread)}
         onPointerEnter={() => {
-          if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+          if (isFineHover()) {
             applySpread(true);
           }
         }}
         onPointerLeave={() => {
-          if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+          if (isFineHover()) {
             applySpread(false);
           }
         }}
@@ -262,20 +282,24 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
               transform: `translate3d(${REST_POSE[i].x}px, ${REST_POSE[i].y}px, 0) rotate(${REST_POSE[i].rot}deg)`,
             }}
             onPointerEnter={() => {
-              if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+              if (!isFineHover()) return;
               if (!stateRef.current.isSpread) applySpread(true);
               stateRef.current.hoveredIdx = i;
               const el = cardRefs.current[i];
               if (el) el.style.zIndex = '30';
             }}
             onPointerLeave={() => {
-              if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+              if (!isFineHover()) return;
               if (stateRef.current.hoveredIdx === i) stateRef.current.hoveredIdx = -1;
               const el = cardRefs.current[i];
               if (el && stateRef.current.isSpread) el.style.zIndex = String(10 + i);
             }}
             onClick={(e) => {
               e.stopPropagation();
+              if (!isFineHover() && !stateRef.current.isSpread) {
+                applySpread(true);
+                return;
+              }
               onNavigate(card.key, e.currentTarget.getBoundingClientRect());
             }}
           >
@@ -291,9 +315,12 @@ export function StackedPhysicsDeck({ active, onNavigate }: StackedPhysicsDeckPro
       <button
         type="button"
         className="deck-mobile-toggle"
-        onClick={() => applySpread(!spread)}
+        onClick={(e) => {
+          e.stopPropagation();
+          applySpread(!spread);
+        }}
       >
-        {spread ? 'Stack cards' : 'Deal cards'}
+        {spread ? 'Stack cards' : 'Tap deck to deal'}
       </button>
     </section>
   );

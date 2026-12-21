@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
 import type Lenis from 'lenis';
-import type { CaseSheet, CaseStudyData } from '../data/portfolio';
+import type { CaseStudyData } from '../data/portfolio';
 import type { RouteKey } from '../lib/router';
 import {
   PRINTER_SCROLL_STEP_PX,
@@ -9,15 +9,18 @@ import {
   WALL_COLLISION_CATEGORY,
   computeEjectionImpulse,
   computePaperStopY,
+  computeRunwaySheetCount,
   computeVirtualSheetCount,
 } from '../lib/physics';
 import { createVirtualPrinterLenis } from '../lib/useLenis';
 import { PrinterSvg } from './PrinterSvg';
 
+export type PrinterMode = 'scrolljack' | 'sticky-runway' | 'static';
+
 interface PrinterCaseStudyProps {
   study: CaseStudyData;
   active: boolean;
-  scrolljack: boolean;
+  mode: PrinterMode;
   modalOpen: boolean;
   onNavigate: (route: RouteKey, originRect?: DOMRect) => void;
   onOpenLightbox: (src: string, caption: string) => void;
@@ -42,11 +45,15 @@ interface SheetPhysicsMeta {
 export function PrinterCaseStudy({
   study,
   active,
-  scrolljack,
+  mode,
   modalOpen,
   onNavigate,
   onOpenLightbox,
 }: PrinterCaseStudyProps) {
+  const isScrolljack = mode === 'scrolljack';
+  const isRunway = mode === 'sticky-runway';
+  const usePhysics = mode !== 'static';
+
   const [printedCount, setPrintedCount] = useState(1);
   const [printing, setPrinting] = useState(false);
   const [kicking, setKicking] = useState(false);
@@ -55,6 +62,7 @@ export function PrinterCaseStudy({
 
   const proxyWrapperRef = useRef<HTMLDivElement | null>(null);
   const proxyContentRef = useRef<HTMLDivElement | null>(null);
+  const runwayRef = useRef<HTMLDivElement | null>(null);
   const bedRef = useRef<HTMLDivElement | null>(null);
   const sheetRefs = useRef<Array<HTMLElement | null>>([]);
   const lenisRef = useRef<Lenis | null>(null);
@@ -76,6 +84,9 @@ export function PrinterCaseStudy({
     spitTimer: number | null;
     ledTimer: number | null;
     reprintTimers: number[];
+    spawnSheetBody: (idx: number, speedScale: number) => void;
+    removeSheetBody: (idx: number) => void;
+    syncTargetCount: (nextTarget: number) => void;
   } | null>(null);
 
   useEffect(() => {
@@ -86,7 +97,7 @@ export function PrinterCaseStudy({
   }, [modalOpen]);
 
   useEffect(() => {
-    if (!active || !scrolljack || typeof window === 'undefined') {
+    if (!active || !usePhysics || typeof window === 'undefined') {
       setPrintedCount(study.sheets.length);
       setScrollProgress(0);
       setKicking(false);
@@ -100,23 +111,26 @@ export function PrinterCaseStudy({
     setKicking(false);
     setSpitting(false);
 
+    const bedEl = bedRef.current;
+    const runwayEl = runwayRef.current;
     const wrapper = proxyWrapperRef.current;
     const content = proxyContentRef.current;
-    const bedEl = bedRef.current;
-    if (!wrapper || !content || !bedEl) return;
+    if (!bedEl) return;
+    if (isScrolljack && (!wrapper || !content)) return;
+    if (isRunway && !runwayEl) return;
 
-    wrapper.scrollTop = 0;
+    if (wrapper) wrapper.scrollTop = 0;
 
     const { Engine, Bodies, Composite, Body } = Matter;
     // Tactile paper-glide gravity with wall-only collision so sheets overlap naturally
     const engine = Engine.create({ gravity: { x: 0, y: 0.68 } });
 
     const getBedDims = () => ({
-      w: bedEl.clientWidth || 620,
-      h: bedEl.clientHeight || 640,
+      w: bedEl.clientWidth || (isRunway ? 354 : 620),
+      h: bedEl.clientHeight || (isRunway ? 520 : 640),
     });
 
-    const BOTTOM_CLEARANCE = 88;
+    const BOTTOM_CLEARANCE = isRunway ? 92 : 88;
     const dims = getBedDims();
     const wallFilter = { category: WALL_COLLISION_CATEGORY, mask: SHEET_COLLISION_CATEGORY };
 
@@ -164,6 +178,9 @@ export function PrinterCaseStudy({
       spitTimer: null as number | null,
       ledTimer: null as number | null,
       reprintTimers: [] as number[],
+      spawnSheetBody: (_idx: number, _speedScale: number) => {},
+      removeSheetBody: (_idx: number) => {},
+      syncTargetCount: (_nextTarget: number) => {},
     };
     physicsRef.current = state;
 
@@ -300,51 +317,91 @@ export function PrinterCaseStudy({
       }
     }
 
+    state.spawnSheetBody = spawnSheetBody;
+    state.removeSheetBody = removeSheetBody;
+    state.syncTargetCount = syncTargetCount;
+
     // Eject Sheet 0 briskly on mount
     const initTimer = window.setTimeout(() => {
       syncTargetCount(1);
     }, 30);
 
-    const virtualLenis = createVirtualPrinterLenis({
-      wrapper,
-      content,
-      onScroll: ({ animatedScroll, velocity, progress }) => {
-        state.lastVelocity = velocity;
-        setScrollProgress(progress);
-        const desired = computeVirtualSheetCount(
-          animatedScroll,
-          study.sheets.length,
-          PRINTER_SCROLL_STEP_PX,
-        );
-        syncTargetCount(desired);
-      },
-      shouldPrevent: (node) => {
-        const scrollable = node.closest('[data-lenis-prevent]') as HTMLElement | null;
-        if (!scrollable) return false;
-        return scrollable.scrollHeight > scrollable.clientHeight + 2;
-      },
-    });
-    lenisRef.current = virtualLenis.lenis;
+    let cleanupDriver = () => {};
 
-    function onKeyDown(e: KeyboardEvent) {
-      if (modalOpen) return;
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (isScrolljack && wrapper && content) {
+      const virtualLenis = createVirtualPrinterLenis({
+        wrapper,
+        content,
+        onScroll: ({ animatedScroll, velocity, progress }) => {
+          state.lastVelocity = velocity;
+          setScrollProgress(progress);
+          const desired = computeVirtualSheetCount(
+            animatedScroll,
+            study.sheets.length,
+            PRINTER_SCROLL_STEP_PX,
+          );
+          syncTargetCount(desired);
+        },
+        shouldPrevent: (node) => {
+          const scrollable = node.closest('[data-lenis-prevent]') as HTMLElement | null;
+          if (!scrollable) return false;
+          return scrollable.scrollHeight > scrollable.clientHeight + 2;
+        },
+      });
+      lenisRef.current = virtualLenis.lenis;
 
-      if (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) {
-        if (target?.tagName === 'BUTTON' || target?.tagName === 'A') {
-          if (e.key === ' ') return;
+      function onKeyDown(e: KeyboardEvent) {
+        if (modalOpen) return;
+        const target = e.target as HTMLElement | null;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+        if (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) {
+          if (target?.tagName === 'BUTTON' || target?.tagName === 'A') {
+            if (e.key === ' ') return;
+          }
+          e.preventDefault();
+          const nextIdx = Math.min(study.sheets.length - 1, state.targetCount);
+          virtualLenis.lenis.scrollTo(nextIdx * PRINTER_SCROLL_STEP_PX);
+        } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+          e.preventDefault();
+          const prevIdx = Math.max(0, state.targetCount - 2);
+          virtualLenis.lenis.scrollTo(prevIdx * PRINTER_SCROLL_STEP_PX);
         }
-        e.preventDefault();
-        const nextIdx = Math.min(study.sheets.length - 1, state.targetCount);
-        virtualLenis.lenis.scrollTo(nextIdx * PRINTER_SCROLL_STEP_PX);
-      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-        e.preventDefault();
-        const prevIdx = Math.max(0, state.targetCount - 2);
-        virtualLenis.lenis.scrollTo(prevIdx * PRINTER_SCROLL_STEP_PX);
       }
+      window.addEventListener('keydown', onKeyDown);
+
+      cleanupDriver = () => {
+        window.removeEventListener('keydown', onKeyDown);
+        virtualLenis.destroy();
+        lenisRef.current = null;
+      };
+    } else if (isRunway && runwayEl) {
+      let lastScrolled = 0;
+      const onRunwayScroll = () => {
+        const rect = runwayEl.getBoundingClientRect();
+        const stickyH = Math.max(320, window.innerHeight - 64);
+        const scrollable = Math.max(1, runwayEl.offsetHeight - stickyH);
+        const scrolled = Math.max(0, 64 - rect.top);
+        const progress = Math.max(0, Math.min(1, scrolled / scrollable));
+        state.lastVelocity = Math.abs(scrolled - lastScrolled);
+        lastScrolled = scrolled;
+        setScrollProgress(progress);
+        const desired = computeRunwaySheetCount(progress, study.sheets.length);
+        // Keep spilled sheets on the desk when scrolling back up from details
+        if (desired > state.targetCount) {
+          syncTargetCount(desired);
+        }
+      };
+
+      onRunwayScroll();
+      window.addEventListener('scroll', onRunwayScroll, { passive: true });
+      window.addEventListener('resize', onRunwayScroll);
+
+      cleanupDriver = () => {
+        window.removeEventListener('scroll', onRunwayScroll);
+        window.removeEventListener('resize', onRunwayScroll);
+      };
     }
-    window.addEventListener('keydown', onKeyDown);
 
     const ro = new ResizeObserver(() => {
       const { w, h } = getBedDims();
@@ -396,9 +453,11 @@ export function PrinterCaseStudy({
       }
     }
 
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', finishDrag);
-    window.addEventListener('pointercancel', finishDrag);
+    if (isScrolljack) {
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', finishDrag);
+      window.addEventListener('pointercancel', finishDrag);
+    }
 
     const startTs = performance.now();
     let lastTs = startTs;
@@ -503,24 +562,20 @@ export function PrinterCaseStudy({
       state.reprintTimers.forEach((id) => window.clearTimeout(id));
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', finishDrag);
-      window.removeEventListener('pointercancel', finishDrag);
-      virtualLenis.destroy();
-      lenisRef.current = null;
+      if (isScrolljack) {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', finishDrag);
+        window.removeEventListener('pointercancel', finishDrag);
+      }
+      cleanupDriver();
       Composite.clear(engine.world, false);
       Engine.clear(engine);
       physicsRef.current = null;
     };
-  }, [active, scrolljack, study]);
+  }, [active, mode, isScrolljack, isRunway, usePhysics, study]);
 
-  function startCardDrag(e: React.PointerEvent<HTMLElement>, idx: number, sheet: CaseSheet) {
-    if (!scrolljack) {
-      if (sheet.kind === 'shot' && sheet.src) onOpenLightbox(sheet.src, sheet.title);
-      else if (sheet.kind === 'ticket' && sheet.nextRoute) onNavigate(sheet.nextRoute);
-      return;
-    }
+  function startCardDrag(e: React.PointerEvent<HTMLElement>, idx: number) {
+    if (!isScrolljack) return;
     const phys = physicsRef.current;
     const bedEl = bedRef.current;
     if (!phys || !bedEl) return;
@@ -562,44 +617,111 @@ export function PrinterCaseStudy({
   }
 
   function handleNextSheet() {
-    if (!scrolljack) return;
-    const lenis = lenisRef.current;
+    if (!usePhysics) return;
     const phys = physicsRef.current;
-    if (!lenis || !phys) return;
+    if (!phys) return;
 
-    if (phys.targetCount < study.sheets.length) {
-      lenis.scrollTo(phys.targetCount * PRINTER_SCROLL_STEP_PX);
-    } else {
-      phys.bodies.forEach((body, idx) => {
-        const meta = phys.metas[idx];
-        const el = sheetRefs.current[idx];
-        if (!body || !meta || !el) return;
-        meta.bounced = false;
-        meta.airborne = true;
-        el.setAttribute('data-airborne', 'true');
-        Matter.Body.setVelocity(body, {
-          x: (idx % 2 === 0 ? -1 : 1) * 2.2,
-          y: -4.8,
+    if (isScrolljack) {
+      const lenis = lenisRef.current;
+      if (!lenis) return;
+      if (phys.targetCount < study.sheets.length) {
+        lenis.scrollTo(phys.targetCount * PRINTER_SCROLL_STEP_PX);
+      } else {
+        phys.bodies.forEach((body, idx) => {
+          const meta = phys.metas[idx];
+          const el = sheetRefs.current[idx];
+          if (!body || !meta || !el) return;
+          meta.bounced = false;
+          meta.airborne = true;
+          el.setAttribute('data-airborne', 'true');
+          Matter.Body.setVelocity(body, {
+            x: (idx % 2 === 0 ? -1 : 1) * 2.2,
+            y: -4.8,
+          });
         });
-      });
+      }
+      return;
+    }
+
+    if (isRunway) {
+      const runwayEl = runwayRef.current;
+      if (phys.targetCount < study.sheets.length && runwayEl) {
+        const nextCount = phys.targetCount + 1;
+        const stickyH = Math.max(320, window.innerHeight - 64);
+        const scrollable = Math.max(1, runwayEl.offsetHeight - stickyH);
+        const runwayTopDoc = runwayEl.getBoundingClientRect().top + window.scrollY - 64;
+        const targetProgress = (nextCount - 1) / Math.max(1, study.sheets.length - 1);
+        window.scrollTo({
+          top: Math.max(0, runwayTopDoc + targetProgress * scrollable),
+          behavior: 'smooth',
+        });
+      } else {
+        phys.bodies.forEach((body, idx) => {
+          const meta = phys.metas[idx];
+          const el = sheetRefs.current[idx];
+          if (!body || !meta || !el) return;
+          meta.bounced = false;
+          meta.airborne = true;
+          el.setAttribute('data-airborne', 'true');
+          Matter.Body.setVelocity(body, {
+            x: (idx % 2 === 0 ? -1 : 1) * 2.0,
+            y: -4.2,
+          });
+        });
+      }
     }
   }
 
   function handleReprint() {
-    if (!scrolljack) return;
-    const lenis = lenisRef.current;
+    if (!usePhysics) return;
     const phys = physicsRef.current;
-    if (!lenis || !phys) return;
+    if (!phys) return;
 
     phys.reprintTimers.forEach((id) => window.clearTimeout(id));
     phys.reprintTimers = [];
 
-    lenis.scrollTo(0, { immediate: true });
-    for (let idx = 1; idx < study.sheets.length; idx += 1) {
-      const id = window.setTimeout(() => {
-        lenis.scrollTo(idx * PRINTER_SCROLL_STEP_PX);
-      }, idx * 170);
-      phys.reprintTimers.push(id);
+    if (isScrolljack) {
+      const lenis = lenisRef.current;
+      if (!lenis) return;
+      lenis.scrollTo(0, { immediate: true });
+      for (let idx = 1; idx < study.sheets.length; idx += 1) {
+        const id = window.setTimeout(() => {
+          lenis.scrollTo(idx * PRINTER_SCROLL_STEP_PX);
+        }, idx * 170);
+        phys.reprintTimers.push(id);
+      }
+      return;
+    }
+
+    if (isRunway) {
+      if (phys.staggerTimer) {
+        window.clearTimeout(phys.staggerTimer);
+        phys.staggerTimer = null;
+      }
+      if (phys.kickTimer) {
+        window.clearTimeout(phys.kickTimer);
+        phys.kickTimer = null;
+        setKicking(false);
+      }
+      if (phys.spitTimer) {
+        window.clearTimeout(phys.spitTimer);
+        phys.spitTimer = null;
+        setSpitting(false);
+      }
+      for (let i = 0; i < study.sheets.length; i += 1) {
+        phys.removeSheetBody(i);
+      }
+      phys.ejectedCount = 0;
+      phys.targetCount = 0;
+      setPrintedCount(0);
+      setScrollProgress(0);
+      for (let idx = 0; idx < study.sheets.length; idx += 1) {
+        const id = window.setTimeout(() => {
+          phys.syncTargetCount(idx + 1);
+          setScrollProgress((idx + 1) / study.sheets.length);
+        }, idx * 170);
+        phys.reprintTimers.push(id);
+      }
     }
   }
 
@@ -608,7 +730,7 @@ export function PrinterCaseStudy({
 
   return (
     <>
-      {scrolljack && (
+      {isScrolljack && (
         <div ref={proxyWrapperRef} className="virtual-scroll-proxy" aria-hidden="true">
           <div
             ref={proxyContentRef}
@@ -618,80 +740,178 @@ export function PrinterCaseStudy({
       )}
 
       <section
-        className={`case-page${scrolljack ? ' case-page--scrolljack' : ''}`}
+        className={`case-page${isScrolljack ? ' case-page--scrolljack' : ''}`}
         aria-label={`${study.title} Case Study`}
       >
-        <div className="printer-col" data-printer={study.key}>
-          <div
-            className="printer-unit"
-            data-printing={String(printing)}
-            data-kick={String(kicking)}
-            data-spit={String(spitting)}
-          >
-            <div className="printer-controls">
-              <div className="printer-progress-group">
-                <span className="muted-label tabular">
-                  {printedCount} / {study.sheets.length}
-                </span>
-                {scrolljack && (
-                  <div className="printer-progress-track" aria-hidden="true">
-                    <div
-                      className="printer-progress-fill"
-                      style={{
-                        transform: `scaleX(${Math.max(0.25, Math.min(1, scrollProgress || printedCount / study.sheets.length))})`,
-                      }}
-                    />
+        <div
+          ref={runwayRef}
+          className={`printer-col${isRunway ? ' printer-col--runway' : ''}`}
+          data-printer={study.key}
+        >
+          <div className={isRunway ? 'printer-sticky-frame' : 'printer-frame'}>
+            <div
+              className="printer-unit"
+              data-printing={String(printing)}
+              data-kick={String(kicking)}
+              data-spit={String(spitting)}
+            >
+              <div className="printer-controls">
+                <div className="printer-progress-group">
+                  <span className="muted-label tabular">
+                    {printedCount} / {study.sheets.length}
+                  </span>
+                  {usePhysics && (
+                    <div className="printer-progress-track" aria-hidden="true">
+                      <div
+                        className="printer-progress-fill"
+                        style={{
+                          transform: `scaleX(${Math.max(0.25, Math.min(1, scrollProgress || printedCount / study.sheets.length))})`,
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+                {usePhysics && (
+                  <div className="printer-controls-actions">
+                    <button type="button" className="printer-link" onClick={handleNextSheet}>
+                      Next sheet ↓
+                    </button>
+                    <button type="button" className="printer-link" onClick={handleReprint}>
+                      Reprint
+                    </button>
                   </div>
                 )}
               </div>
-              {scrolljack && (
-                <div className="printer-controls-actions">
-                  <button type="button" className="printer-link" onClick={handleNextSheet}>
-                    Next sheet ↓
-                  </button>
-                  <button type="button" className="printer-link" onClick={handleReprint}>
-                    Reprint
-                  </button>
-                </div>
-              )}
+              <PrinterSvg printerId={study.key} />
             </div>
-            <PrinterSvg printerId={study.key} />
-          </div>
 
-          {scrolljack ? (
-            <div ref={bedRef} className="print-bed--physics" aria-label="Printed project cards">
-              {study.sheets.map((sheet, idx) => {
-                const isVisible = idx < printedCount;
-                if (sheet.kind === 'ticket') {
+            {usePhysics ? (
+              <div
+                ref={bedRef}
+                className="print-bed--physics"
+                data-touch-scroll={isRunway ? 'true' : 'false'}
+                aria-label="Printed project cards"
+              >
+                {study.sheets.map((sheet, idx) => {
+                  const isVisible = idx < printedCount;
+                  if (sheet.kind === 'ticket') {
+                    return (
+                      <button
+                        key={sheet.id}
+                        ref={(el) => {
+                          sheetRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        data-sheet-idx={idx}
+                        data-printed={String(isVisible)}
+                        className="physics-sheet-ticket"
+                        style={{
+                          visibility: isVisible ? 'visible' : 'hidden',
+                          pointerEvents: isVisible ? 'auto' : 'none',
+                          zIndex: 15 + idx,
+                          transform: 'translate3d(-9999px, -9999px, 0)',
+                        }}
+                        onPointerDown={isScrolljack ? (e) => startCardDrag(e, idx) : undefined}
+                        onClick={
+                          isRunway
+                            ? (e) =>
+                                sheet.nextRoute &&
+                                onNavigate(sheet.nextRoute, e.currentTarget.getBoundingClientRect())
+                            : undefined
+                        }
+                      >
+                        <span
+                          className="physics-sheet-ticket-inner"
+                          style={{
+                            background: sheet.ticketBg ?? 'var(--card-vip)',
+                            color: '#FFFFFF',
+                          }}
+                        >
+                          <span style={{ fontSize: '0.82rem', opacity: 0.88 }}>{sheet.title}</span>
+                          <span
+                            style={{
+                              fontSize: '1.85rem',
+                              fontWeight: 600,
+                              lineHeight: 0.95,
+                              letterSpacing: '-0.03em',
+                            }}
+                          >
+                            {sheet.nextTitle}
+                          </span>
+                          <span style={{ fontSize: '0.9rem' }}>Open ↗</span>
+                        </span>
+                      </button>
+                    );
+                  }
+
                   return (
-                    <button
+                    <article
                       key={sheet.id}
                       ref={(el) => {
                         sheetRefs.current[idx] = el;
                       }}
-                      type="button"
                       data-sheet-idx={idx}
                       data-printed={String(isVisible)}
-                      className="physics-sheet-ticket"
+                      className={`physics-sheet${sheet.narrow ? ' physics-sheet--narrow' : ''}`}
                       style={{
                         visibility: isVisible ? 'visible' : 'hidden',
                         pointerEvents: isVisible ? 'auto' : 'none',
                         zIndex: 15 + idx,
                         transform: 'translate3d(-9999px, -9999px, 0)',
                       }}
-                      onPointerDown={(e) => startCardDrag(e, idx, sheet)}
+                      onPointerDown={isScrolljack ? (e) => startCardDrag(e, idx) : undefined}
+                      onClick={
+                        isRunway && sheet.src
+                          ? () => onOpenLightbox(sheet.src!, sheet.title)
+                          : undefined
+                      }
                     >
-                      <span
-                        className="physics-sheet-ticket-inner"
+                      <div className="physics-sheet-inner">
+                        <img src={sheet.src} alt={sheet.alt ?? sheet.title} draggable={false} />
+                        <div className="print-meta">
+                          <span>{sheet.title}</span>
+                          <button
+                            type="button"
+                            className="enlarge-cue"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (sheet.src) onOpenLightbox(sheet.src, sheet.title);
+                            }}
+                          >
+                            Enlarge
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="print-bed">
+                {study.sheets.map((sheet, idx) => {
+                  if (sheet.kind === 'ticket') {
+                    return (
+                      <button
+                        key={sheet.id}
+                        type="button"
+                        data-sheet-idx={idx}
+                        data-printed="true"
+                        className="next-ticket"
                         style={{
                           background: sheet.ticketBg ?? 'var(--card-vip)',
                           color: '#FFFFFF',
+                          transform: `translate3d(${sheet.restX}px, 0, 0) rotate(${sheet.restRot}deg)`,
                         }}
+                        onClick={(e) =>
+                          sheet.nextRoute &&
+                          onNavigate(sheet.nextRoute, e.currentTarget.getBoundingClientRect())
+                        }
                       >
                         <span style={{ fontSize: '0.82rem', opacity: 0.88 }}>{sheet.title}</span>
                         <span
                           style={{
-                            fontSize: '1.85rem',
+                            fontSize: '2rem',
                             fontWeight: 600,
                             lineHeight: 0.95,
                             letterSpacing: '-0.03em',
@@ -700,117 +920,43 @@ export function PrinterCaseStudy({
                           {sheet.nextTitle}
                         </span>
                         <span style={{ fontSize: '0.9rem' }}>Open ↗</span>
-                      </span>
-                    </button>
-                  );
-                }
+                      </button>
+                    );
+                  }
 
-                return (
-                  <article
-                    key={sheet.id}
-                    ref={(el) => {
-                      sheetRefs.current[idx] = el;
-                    }}
-                    data-sheet-idx={idx}
-                    data-printed={String(isVisible)}
-                    className={`physics-sheet${sheet.narrow ? ' physics-sheet--narrow' : ''}`}
-                    style={{
-                      visibility: isVisible ? 'visible' : 'hidden',
-                      pointerEvents: isVisible ? 'auto' : 'none',
-                      zIndex: 15 + idx,
-                      transform: 'translate3d(-9999px, -9999px, 0)',
-                    }}
-                    onPointerDown={(e) => startCardDrag(e, idx, sheet)}
-                  >
-                    <div className="physics-sheet-inner">
-                      <img src={sheet.src} alt={sheet.alt ?? sheet.title} draggable={false} />
+                  return (
+                    <article
+                      key={sheet.id}
+                      data-sheet-idx={idx}
+                      data-printed="true"
+                      className={`print-sheet${sheet.narrow ? ' print-sheet--narrow' : ''}`}
+                      style={{
+                        transform: `rotate(${sheet.restRot}deg)`,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="print-img-btn"
+                        onClick={() => sheet.src && onOpenLightbox(sheet.src, sheet.title)}
+                      >
+                        <img src={sheet.src} alt={sheet.alt ?? sheet.title} />
+                      </button>
                       <div className="print-meta">
                         <span>{sheet.title}</span>
                         <button
                           type="button"
                           className="enlarge-cue"
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onClick={() => {
-                            if (sheet.src) onOpenLightbox(sheet.src, sheet.title);
-                          }}
+                          onClick={() => sheet.src && onOpenLightbox(sheet.src, sheet.title)}
                         >
                           Enlarge
                         </button>
                       </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="print-bed">
-              {study.sheets.map((sheet, idx) => {
-                if (sheet.kind === 'ticket') {
-                  return (
-                    <button
-                      key={sheet.id}
-                      type="button"
-                      data-sheet-idx={idx}
-                      data-printed="true"
-                      className="next-ticket"
-                      style={{
-                        background: sheet.ticketBg ?? 'var(--card-vip)',
-                        color: '#FFFFFF',
-                        transform: `translate3d(${sheet.restX}px, 0, 0) rotate(${sheet.restRot}deg)`,
-                      }}
-                      onClick={(e) =>
-                        sheet.nextRoute &&
-                        onNavigate(sheet.nextRoute, e.currentTarget.getBoundingClientRect())
-                      }
-                    >
-                      <span style={{ fontSize: '0.82rem', opacity: 0.88 }}>{sheet.title}</span>
-                      <span
-                        style={{
-                          fontSize: '2rem',
-                          fontWeight: 600,
-                          lineHeight: 0.95,
-                          letterSpacing: '-0.03em',
-                        }}
-                      >
-                        {sheet.nextTitle}
-                      </span>
-                      <span style={{ fontSize: '0.9rem' }}>Open ↗</span>
-                    </button>
+                    </article>
                   );
-                }
-
-                return (
-                  <article
-                    key={sheet.id}
-                    data-sheet-idx={idx}
-                    data-printed="true"
-                    className={`print-sheet${sheet.narrow ? ' print-sheet--narrow' : ''}`}
-                    style={{
-                      transform: `rotate(${sheet.restRot}deg)`,
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="print-img-btn"
-                      onClick={() => sheet.src && onOpenLightbox(sheet.src, sheet.title)}
-                    >
-                      <img src={sheet.src} alt={sheet.alt ?? sheet.title} />
-                    </button>
-                    <div className="print-meta">
-                      <span>{sheet.title}</span>
-                      <button
-                        type="button"
-                        className="enlarge-cue"
-                        onClick={() => sheet.src && onOpenLightbox(sheet.src, sheet.title)}
-                      >
-                        Enlarge
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="case-right-sticky" data-lenis-prevent>

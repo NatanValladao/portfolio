@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import {
@@ -7,6 +7,7 @@ import {
   WALL_COLLISION_CATEGORY,
   computeEjectionImpulse,
   computePaperStopY,
+  computeRunwaySheetCount,
   computeSpreadTargets,
   computeVirtualSheetCount,
 } from './lib/physics';
@@ -88,5 +89,42 @@ describe('App & Physics', () => {
     expect(computeVirtualSheetCount(720, 4, PRINTER_SCROLL_STEP_PX)).toBe(3);
     expect(computeVirtualSheetCount(1080, 4, PRINTER_SCROLL_STEP_PX)).toBe(4);
     expect(computeVirtualSheetCount(2400, 4, PRINTER_SCROLL_STEP_PX)).toBe(4);
+  });
+
+  it('uses 2-row staggered mobile scatter targets and runway scroll thresholds', () => {
+    const mobileTargets = computeSpreadTargets(358, 136, true, () => 0.5);
+    expect(mobileTargets).toHaveLength(5);
+    // Top row (indices 0..2) above center, bottom row (indices 3..4) below center
+    expect(mobileTargets[0].ty).toBeLessThan(0);
+    expect(mobileTargets[1].ty).toBeLessThan(0);
+    expect(mobileTargets[2].ty).toBeLessThan(0);
+    expect(mobileTargets[3].ty).toBeGreaterThan(0);
+    expect(mobileTargets[4].ty).toBeGreaterThan(0);
+    const maxX = Math.max(58, (358 - 136 - 12) / 2);
+    for (const t of mobileTargets) {
+      expect(Math.abs(t.tx)).toBeLessThanOrEqual(maxX);
+    }
+
+    expect(computeRunwaySheetCount(0, 4)).toBe(1);
+    expect(computeRunwaySheetCount(0.25, 4)).toBe(2);
+    expect(computeRunwaySheetCount(0.6, 4)).toBe(3);
+    expect(computeRunwaySheetCount(0.92, 4)).toBe(4);
+    expect(computeRunwaySheetCount(1, 4)).toBe(4);
+  });
+
+  it('deals stacked cards on first tap on touch devices instead of navigating immediately', () => {
+    const { container } = render(<App initialRoute="home" />);
+    const stage = container.querySelector('.deck-stage')!;
+    const ditoCard = container.querySelector('.deck-card.card-dito')!;
+    expect(stage.getAttribute('data-spread')).toBe('false');
+
+    fireEvent.click(ditoCard);
+    expect(stage.getAttribute('data-spread')).toBe('true');
+    expect(container.querySelector('.home-stage')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /stack cards/i })).toBeTruthy();
+
+    // Tapping empty background re-stacks
+    fireEvent.click(container.querySelector('.home-h1')!);
+    expect(stage.getAttribute('data-spread')).toBe('false');
   });
 });

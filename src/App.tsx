@@ -110,6 +110,11 @@ export function App({ initialRoute }: AppProps) {
 
   // Body state attributes for tilted sheet menu & desktop printer scrolljack lock
   const isPrinterRoute = route === 'dito' || route === 'vip';
+  const printerMode: 'scrolljack' | 'sticky-runway' | 'static' = reducedMotion
+    ? 'static'
+    : isDesktop
+      ? 'scrolljack'
+      : 'sticky-runway';
   const desktopPrinterScrolljack = isDesktop && !reducedMotion && isPrinterRoute;
 
   useEffect(() => {
@@ -348,7 +353,7 @@ export function App({ initialRoute }: AppProps) {
           <PrinterCaseStudy
             study={CASE_STUDIES.dito}
             active={route === 'dito'}
-            scrolljack={desktopPrinterScrolljack}
+            mode={printerMode}
             modalOpen={menuOpen || drawerOpen || Boolean(lightbox)}
             onNavigate={navigateTo}
             onOpenLightbox={(src, caption) => setLightbox({ src, caption })}
@@ -359,7 +364,7 @@ export function App({ initialRoute }: AppProps) {
           <PrinterCaseStudy
             study={CASE_STUDIES.vip}
             active={route === 'vip'}
-            scrolljack={desktopPrinterScrolljack}
+            mode={printerMode}
             modalOpen={menuOpen || drawerOpen || Boolean(lightbox)}
             onNavigate={navigateTo}
             onOpenLightbox={(src, caption) => setLightbox({ src, caption })}
