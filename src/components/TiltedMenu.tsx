@@ -84,7 +84,7 @@ export function TiltedMenu({ open, route, brtClock, onClose, onNavigate }: Tilte
           </div>
           <div>
             <div className="menu-meta-k">Availability</div>
-            <div>Open for Agencies</div>
+            <div>Open for agency contracts</div>
           </div>
           <div>
             <div className="menu-meta-k">Location</div>

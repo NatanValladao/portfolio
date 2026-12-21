@@ -44,7 +44,7 @@ describe('App & Physics', () => {
   it('omits the Menu trigger and gray scroll gag on Homepage, and renders Menu on inner routes', () => {
     const { container, unmount } = render(<App initialRoute="home" />);
     expect(screen.queryByRole('button', { name: /menu/i })).toBeNull();
-    expect(screen.getByRole('button', { name: /let's talk/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /work with me/i })).toBeTruthy();
     expect(container.querySelector('.scroll-gag')).toBeNull();
     unmount();
 

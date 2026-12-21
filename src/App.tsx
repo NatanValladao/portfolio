@@ -237,7 +237,7 @@ export function App({ initialRoute }: AppProps) {
 
               <div className="home-upper">
                 <p className="intro-blurb">
-                  Tactile interfaces and front-end engineering for agencies.
+                  I design and build custom React and Next.js sites for remote agencies, from Figma comps to live deploys.
                 </p>
 
                 <div className="social-strip" aria-label="Links">
@@ -334,9 +334,9 @@ export function App({ initialRoute }: AppProps) {
 
               <div className="home-headline-wrap">
                 <h1 className="home-h1">
-                  Front-end <span className="serif-em">craft</span>
+                  Web design,
                   <br />
-                  that ships.
+                  built to <span className="serif-em">ship</span>.
                 </h1>
               </div>
 
@@ -371,7 +371,7 @@ export function App({ initialRoute }: AppProps) {
         {route === 'experience' && <ExperienceView />}
 
         {route === 'about' && (
-          <AboutView brtClock={brtClock} onOpenMenu={() => setMenuOpen(true)} />
+          <AboutView brtClock={brtClock} onOpenContact={() => setDrawerOpen(true)} />
         )}
       </div>
 

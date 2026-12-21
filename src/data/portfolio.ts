@@ -14,7 +14,7 @@ export interface RouteMeta {
 
 export const SITE = {
   name: 'Natan Valladão',
-  role: 'Front-end developer and web designer',
+  role: 'Front-end developer & web designer',
   email: 'natan.valladao@gmail.com',
   githubUrl: 'https://github.com/NatanValladao',
   githubHandle: '@NatanValladao',
@@ -36,7 +36,7 @@ export const ROUTE_LIST: RouteMeta[] = [
     cardClass: '',
     pageTitle: 'Natan Valladão — Front-End Developer & Web Designer',
     description:
-      'Natan Valladão — Front-end developer and web designer crafting tactile interfaces, design systems, and fast production websites.',
+      'Natan Valladão, front-end developer and web designer in Brazil (UTC-3). Custom React, Next.js, TypeScript, and motion builds for remote agencies.',
   },
   {
     key: 'dito',
@@ -48,7 +48,7 @@ export const ROUTE_LIST: RouteMeta[] = [
     cardClass: 'card-dito',
     pageTitle: 'Dito Mentoring Case Study — Natan Valladão',
     description:
-      'Editorial brand, custom SVG marks, and static Next.js 16 architecture for Dito private English mentoring.',
+      'Static Next.js 16 site, custom SVGs, and interactive scenario cards built for Dito private English mentoring.',
   },
   {
     key: 'vip',
@@ -60,7 +60,7 @@ export const ROUTE_LIST: RouteMeta[] = [
     cardClass: 'card-vip',
     pageTitle: 'VIP Training Academia Case Study — Natan Valladão',
     description:
-      'Editorial dark gym pitch site built with React 19, Vite, GSAP ScrollTrigger, Lenis, and Vitest.',
+      'Live spec redesign for a rebranding gym in Cordeiro, built with React 19, Vite, GSAP ScrollTrigger, Lenis, and Vitest.',
   },
   {
     key: 'craft',
@@ -72,7 +72,7 @@ export const ROUTE_LIST: RouteMeta[] = [
     cardClass: 'card-craft',
     pageTitle: 'Craft & Stack — Natan Valladão',
     description:
-      'How Natan Valladão pairs design systems, Matter.js physics, Lenis, GSAP, and React 19 TypeScript engineering.',
+      'Design tokens, 60fps Matter.js and GSAP motion, Figma-to-React handoff, and static Cloudflare Workers builds for remote agencies.',
   },
   {
     key: 'experience',
@@ -84,7 +84,7 @@ export const ROUTE_LIST: RouteMeta[] = [
     cardClass: 'card-exp',
     pageTitle: 'Experience — Natan Valladão',
     description:
-      'Production front-end, remote international software collaboration in English, and design engineering work.',
+      'Production front-end, remote English-first UX and QA collaboration, Next.js client sites, and technical SEO.',
   },
   {
     key: 'about',
@@ -96,7 +96,7 @@ export const ROUTE_LIST: RouteMeta[] = [
     cardClass: 'card-about',
     pageTitle: 'About — Natan Valladão',
     description:
-      'Front-end developer and web designer based in Brazil (UTC-3), available for remote agency roles.',
+      'Front-end developer and web designer in Brazil (UTC-3), available for freelance, white-label, and contract agency work.',
   },
 ];
 
@@ -152,16 +152,16 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
       { label: 'Year', value: '2026', tabular: true },
     ],
     narrativePrimary:
-      "An anti-franchise editorial site for private English mentoring, designed around a mentor's desk of stacked warm sheets, live scenario cards, and a weekly cheat sheet preview.",
+      "I designed and built Dito for my own private English mentoring practice to look nothing like franchise language schools. Instead of generic course grids, the page lays out real call scenarios and a sample weekly cheat sheet students keep open during meetings.",
     narrativeSecondary:
-      'Static Next.js 16 export on Cloudflare Workers Assets with clip-path CTA sweeps, a 155vh pinned showcase, live Brazil clock, and verified student quotes.',
+      'Shipped as a static Next.js 16 export on Cloudflare Workers for instant loads and zero hosting bills, pairing a 155vh pinned study-sheet preview with named student results.',
     swatches: [
       { name: 'Jade', hex: '#3dbe8b' },
       { name: 'Ochre', hex: '#f4c653' },
       { name: 'Coral', hex: '#f27d63' },
       { name: 'Petrol Ink', hex: '#0f171a' },
     ],
-    note: '“Salvou minha redação... podia ter me esforçado menos para a prova.” — Andrew Y. Macedo, Cambridge FCE',
+    note: '“Salvou minha redação... podia ter me esforçado menos para a prova.” (“Saved my essay... I could have studied less for the exam.”) — Andrew Y. Macedo, Cambridge FCE',
     repoUrl: 'https://github.com/NatanValladao/Dito',
     liveUrl: 'https://natanvalladao.com.br',
     sheets: [
@@ -219,18 +219,18 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
       { label: 'Year', value: '2026', tabular: true },
     ],
     narrativePrimary:
-      'A production-ready editorial pitch site built for a rebranding gym in Cordeiro, pairing obsidian and crimson poster typography, GSAP ScrollTrigger stretch, an adaptive bottom dock, and Vite SSR prerendering.',
+      'I designed and coded a live spec redesign for a gym rebranding in Cordeiro, RJ, so the owners could test the finished site on their phones instead of reviewing static slides.',
     narrativeSecondary:
-      'IntersectionObserver bottom dock that flips obsidian and crimson polarity, synchronized Lenis and GSAP ScrollTrigger stretch, JSON-LD prerendering, and Vitest test coverage.',
+      'Built in React 19 and Vite with synchronized Lenis and GSAP scroll motion, a bottom dock that flips contrast per section, prerendered HTML with JSON-LD for local search, and Vitest tests.',
     swatches: [
       { name: 'Obsidian', hex: '#09090B' },
       { name: 'Crimson', hex: '#D40A18' },
       { name: 'Highlight', hex: '#F01E2B' },
       { name: 'Silver Ink', hex: '#F4F4F6' },
     ],
-    note: 'Built as an honest local sales pitch using curated royalty-free photography wired to a single typed config file (',
+    note: 'Built as a local sales pitch with royalty-free photos wired into one typed config file (',
     noteCode: 'src/data/gym.ts',
-    noteSuffix: ') for instant post-sale replacement.',
+    noteSuffix: "), so the gym's own photos, hours, and pricing swap in without touching components.",
     repoUrl: 'https://github.com/NatanValladao/vip-training-academia',
     sheets: [
       {
@@ -286,43 +286,47 @@ export interface CraftPillar {
 
 export const CRAFT_PILLARS: CraftPillar[] = [
   {
-    label: 'Design systems that hold',
-    titleBefore: 'Tokenized palettes and ',
-    titleEm: 'expressive',
-    titleAfter: ' typography.',
+    label: 'Tokens before components',
+    titleBefore: 'Design tokens that ',
+    titleEm: 'survive',
+    titleAfter: ' handoff.',
     bodyParts: [
-      { text: 'Every build starts with explicit tokens in ' },
-      { text: 'DESIGN.md', code: true },
-      { text: ' and ' },
-      { text: 'GLOSSARY.md', code: true },
-      { text: ': surface-calibrated colors, verified WCAG AA contrast, tabular numerals, and authored SVGs instead of generic icon packs.' },
+      {
+        text: 'I lock down colors, type scales, contrast ratios, and custom SVGs in shared tokens before writing components, so any developer on your team can restyle pages without breaking layouts.',
+      },
     ],
   },
   {
-    label: 'Physics and motion that hooks',
-    titleBefore: 'Physics and motion that ',
-    titleEm: 'hooks',
-    titleAfter: ' naturally.',
+    label: 'Motion without jank',
+    titleBefore: '',
+    titleEm: 'Interactive',
+    titleAfter: ' motion at 60fps.',
     bodyParts: [
-      { text: 'Combining Matter.js physics, GSAP ScrollTrigger, Lenis, and Motion while animating GPU-compositor transforms, gating hover lifts behind fine pointers, and honoring reduced-motion preferences.' },
+      {
+        text: 'I run Matter.js, GSAP, and Lenis on GPU transforms only, disable hover lifts on touchscreens, and respect reduced-motion settings so animations stay smooth on real phones.',
+      },
     ],
   },
   {
-    label: 'Faithful engineering',
-    titleBefore: 'Your design, ',
-    titleEm: 'faithfully',
-    titleAfter: ' engineered.',
+    label: 'Clean design handoff',
+    titleBefore: 'Your Figma file, built ',
+    titleEm: 'as designed',
+    titleAfter: '.',
     bodyParts: [
-      { text: 'Zero handoff loss between comps and React 19 TypeScript components, preserving micro-spacing, responsive fluid scales, and tactile state feedback down to the pixel.' },
+      {
+        text: 'Spacing, type hierarchy, hover states, and responsive breakpoints make it into React and TypeScript intact, without an art director filing 40 QA tickets.',
+      },
     ],
   },
   {
-    label: 'Tested static speed',
-    titleBefore: 'Fast, tested and ',
+    label: 'Static builds & conversion',
+    titleBefore: 'Fast, tracked, ',
     titleEm: 'easy',
-    titleAfter: ' to hand over.',
+    titleAfter: ' to hand off.',
     bodyParts: [
-      { text: 'Vite SSR prerendering and Next.js static exports targeting Cloudflare Workers Static Assets, complete with JSON-LD structured data, sitemaps, and Vitest test coverage.' },
+      {
+        text: 'I ship prerendered Vite and Next.js builds to Cloudflare Workers or Vercel with JSON-LD SEO, GTM/GA4 tracking, and Vitest tests, so client sites load fast and cost nothing to host.',
+      },
     ],
   },
 ];
@@ -332,21 +336,28 @@ export const EXPERIENCE_ROWS = [
     period: '2026 Founder',
     role: 'Dito Private English Mentoring',
     summary:
-      'Designed and engineered the brand, custom SVG marks, Next.js static export, and weekly visual study sheets powering a live mentoring practice.',
+      'Built the brand, custom SVGs, static Next.js site, and weekly visual study sheets I use with private English students.',
     meta: 'natanvalladao.com.br',
   },
   {
-    period: '2 Years Remote',
-    role: 'International Software Team',
+    period: '2024 – 2025',
+    role: 'Freelance Web & Conversion Front-End',
     summary:
-      'Full-time remote collaboration in English on distributed engineering work covering async specs, code reviews, and cross-timezone delivery.',
-    meta: 'Fluent English',
+      'Built static Next.js and headless CMS (Sanity) client sites with zero recurring hosting costs, technical SEO, and GTM/GA4 tracking for paid campaigns.',
+    meta: 'Next.js, Sanity, SEO',
   },
   {
-    period: 'Ongoing Practice',
-    role: 'Web Design, Front-End and Translation',
+    period: '3 Years Remote',
+    role: 'International Remote Team (UX & QA)',
     summary:
-      'Editorial pitch sites (VIP Training Academia), zero-recurring-cost client sites, English instruction since age 17, and academic translation in engineering and law.',
-    meta: 'React, TS, GSAP, Vitest',
+      'Worked remotely in English with an international product team, reproducing production bugs, writing QA reports, and refining user flows across time zones.',
+    meta: 'Cambridge FCE English',
+  },
+  {
+    period: '2024 – 2026',
+    role: 'Mackenzie Presbyterian University',
+    summary:
+      'Completing a degree in Systems Analysis and Development while taking on contract front-end and web design work for agencies.',
+    meta: 'Brazil (UTC-3)',
   },
 ];

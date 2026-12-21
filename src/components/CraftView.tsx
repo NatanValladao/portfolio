@@ -88,7 +88,7 @@ export function CraftView() {
       <div className="craft-wave-band">
         <canvas ref={canvasRef} className="craft-wave-canvas" aria-hidden="true" />
         <div className="craft-wave-meta">
-          <span>Interactive pixel wave</span>
+          <span>Canvas pixel wave</span>
           <span>React 19, TypeScript, GSAP, Lenis, Matter.js, Cloudflare Workers</span>
         </div>
       </div>

@@ -46,7 +46,7 @@ export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
         <div>
           <div className="drawer-top">
             <h2 className="drawer-h2" id="drawer-heading">
-              Let&apos;s Talk
+              Work with me
             </h2>
             <button
               ref={closeBtnRef}
@@ -91,7 +91,7 @@ export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
             paddingTop: '14px',
           }}
         >
-          Brazil (BRT). Available for remote agency web design and front-end roles.
+          Brazil (UTC-3). Available for freelance, white-label, and contract web projects with agencies worldwide.
         </div>
       </aside>
     </>

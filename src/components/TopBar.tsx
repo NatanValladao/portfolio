@@ -80,7 +80,7 @@ export function TopBar({
               aria-controls="contact-drawer"
               onClick={onOpenDrawer}
             >
-              <span>Let&apos;s Talk</span>
+              <span>Work with me</span>
               <span className="collab-circle" aria-hidden="true">
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
                   <path

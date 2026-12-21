@@ -38,6 +38,9 @@ describe('portfolio content hygiene and assets', () => {
 
     const publicDir = path.resolve(process.cwd(), 'public');
     expect(fs.existsSync(path.join(publicDir, SITE.portraitUrl.slice(1)))).toBe(true);
+    const resumePath = path.join(publicDir, SITE.resumeUrl.slice(1));
+    expect(fs.existsSync(resumePath)).toBe(true);
+    expect(fs.statSync(resumePath).size).toBeGreaterThan(1000);
 
     for (const study of Object.values(CASE_STUDIES)) {
       for (const sheet of study.sheets) {
