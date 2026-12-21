@@ -22,7 +22,7 @@ export const SITE = {
   ditoUrl: 'https://natanvalladao.com.br',
   resumeUrl: '/resume.pdf',
   portraitUrl: '/images/natan-portrait.jpg',
-  domain: 'https://natanvalladao.com.br',
+  domain: 'https://natan-valladao-portfolio.natan-valladao.workers.dev',
 } as const;
 
 export const ROUTE_LIST: RouteMeta[] = [
