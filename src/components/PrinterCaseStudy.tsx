@@ -994,7 +994,7 @@ export function PrinterCaseStudy({
                 </a>
                 {study.liveUrl && (
                   <a className="rule-link" href={study.liveUrl} target="_blank" rel="noreferrer">
-                    Visit natanvalladao.com.br ↗
+                    {study.liveLabel ?? 'Open live site'} ↗
                   </a>
                 )}
               </div>

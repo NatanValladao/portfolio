@@ -134,6 +134,7 @@ export interface CaseStudyData {
   noteSuffix?: string;
   repoUrl: string;
   liveUrl?: string;
+  liveLabel?: string;
   sheets: CaseSheet[];
 }
 
@@ -163,6 +164,7 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
     note: '“Salvou minha redação... podia ter me esforçado menos para a prova.” (“Saved my essay... I could have studied less for the exam.”) — Andrew Y. Macedo, Cambridge FCE',
     repoUrl: 'https://github.com/NatanValladao/Dito',
     liveUrl: 'https://natanvalladao.com.br',
+    liveLabel: 'Visit natanvalladao.com.br',
     sheets: [
       {
         id: 'dito-hero',
@@ -210,7 +212,7 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
     title: 'VIP Training',
     rows: [
       { label: 'Role', value: 'Design, Front-End Architecture' },
-      { label: 'Status', value: 'Spec Pitch Concept' },
+      { label: 'Status', value: 'Live Spec Preview' },
       { label: 'Stack', value: 'Vite, React 19, GSAP, Lenis, Vitest' },
       { label: 'Deploy', value: 'SSR Prerender on Cloudflare Workers' },
       { label: 'Year', value: '2026', tabular: true },
@@ -229,6 +231,8 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
     noteCode: 'src/data/gym.ts',
     noteSuffix: "), so the gym's own photos, hours, and pricing swap in without touching components.",
     repoUrl: 'https://github.com/NatanValladao/vip-training-academia',
+    liveUrl: 'https://vip-training-academia.natan-valladao.workers.dev/',
+    liveLabel: 'Open live preview',
     sheets: [
       {
         id: 'vip-hero',
