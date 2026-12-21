@@ -334,9 +334,9 @@ export function App({ initialRoute }: AppProps) {
 
               <div className="home-headline-wrap">
                 <h1 className="home-h1">
-                  Web design,
+                  <span className="title-setup">Web design,</span>
                   <br />
-                  built to <span className="serif-em">ship</span>.
+                  built to ship<span className="title-dot">.</span>
                 </h1>
               </div>
 

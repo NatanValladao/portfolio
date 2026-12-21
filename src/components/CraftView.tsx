@@ -72,11 +72,7 @@ export function CraftView() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <h1 className="craft-detail-title">
-            {pillar.titleBefore}
-            <span className="serif-em">{pillar.titleEm}</span>
-            {pillar.titleAfter}
-          </h1>
+          <h1 className="craft-detail-title">{pillar.title}</h1>
           <p className="narrative-p">
             {pillar.bodyParts.map((part, idx) =>
               part.code ? <code key={idx}>{part.text}</code> : <span key={idx}>{part.text}</span>,

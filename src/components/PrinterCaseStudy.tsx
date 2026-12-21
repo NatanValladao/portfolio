@@ -619,7 +619,7 @@ export function PrinterCaseStudy({
 
       <section
         className={`case-page${scrolljack ? ' case-page--scrolljack' : ''}`}
-        aria-label={`${study.titlePrefix} Case Study`}
+        aria-label={`${study.title} Case Study`}
       >
         <div className="printer-col" data-printer={study.key}>
           <div
@@ -697,8 +697,7 @@ export function PrinterCaseStudy({
                             letterSpacing: '-0.03em',
                           }}
                         >
-                          {sheet.nextTitlePrefix}{' '}
-                          <span className="serif-em">{sheet.nextTitleEm}</span>
+                          {sheet.nextTitle}
                         </span>
                         <span style={{ fontSize: '0.9rem' }}>Open ↗</span>
                       </span>
@@ -773,8 +772,7 @@ export function PrinterCaseStudy({
                           letterSpacing: '-0.03em',
                         }}
                       >
-                        {sheet.nextTitlePrefix}{' '}
-                        <span className="serif-em">{sheet.nextTitleEm}</span>
+                        {sheet.nextTitle}
                       </span>
                       <span style={{ fontSize: '0.9rem' }}>Open ↗</span>
                     </button>
@@ -858,7 +856,13 @@ export function PrinterCaseStudy({
           </div>
 
           <h1 className="case-giant-h1">
-            {study.titlePrefix} <span className="serif-em">{study.titleEm}</span>
+            {study.title}
+            {study.titleSub && (
+              <>
+                {' '}
+                <span className="title-setup">{study.titleSub}</span>
+              </>
+            )}
           </h1>
         </div>
       </section>

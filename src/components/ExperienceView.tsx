@@ -4,7 +4,7 @@ export function ExperienceView() {
   return (
     <section className="dossier-wrap" aria-label="Experience">
       <h1 className="case-giant-h1">
-        Where I&apos;ve <span className="serif-em">shipped</span>.
+        Where I&apos;ve shipped<span className="title-dot">.</span>
       </h1>
       <div className="exp-table">
         {EXPERIENCE_ROWS.map((row) => (

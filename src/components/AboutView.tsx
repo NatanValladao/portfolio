@@ -19,7 +19,7 @@ export function AboutView({ brtClock, onOpenContact }: AboutViewProps) {
 
         <div>
           <h1 className="case-giant-h1">
-            Hey, I&apos;m <span className="serif-em">Natan</span>.
+            Hey, I&apos;m Natan<span className="title-dot">.</span>
           </h1>
           <p className="narrative-p" style={{ marginTop: '18px', maxWidth: '56ch' }}>
             I&apos;m a front-end developer and web designer in Brazil (UTC-3), overlapping US and

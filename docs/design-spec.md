@@ -44,9 +44,10 @@
 | `--card-exp` | `#DFA82A` | `Experience` deck card & curtain (`#111111` ink) |
 | `--card-about` | `#6B53C8` | `About` deck card & curtain (`#FFFFFF` ink) |
 
-### Unified 2-Font Typography
-- **Primary Sans:** `Bricolage Grotesque` (`400, 500, 600`, `tabular-nums` for times/years) — used across display, UI, labels, and body copy.
-- **Editorial Serif Accent:** `EB Garamond` (`400` Italic) — inline contrast words inside display headlines (*`craft`*, *`mentoring`*, *`Training`*).
+### Single-Family Grotesque Typography
+- **Primary & Only Family:** `Bricolage Grotesque` (`400, 500, 600`, `tabular-nums` for times/years) — used across display, UI, labels, and body copy.
+- **Two-Register Contrast (`.title-setup`):** `400` weight in `--ink-muted` pairs with `600` weight in `--ink-primary` on the Homepage hero (`Web design, / built to ship.`) and `Dito mentoring` case study title.
+- **Brand-Dot Punctuation (`.title-dot`):** Sentence-ending display headlines (`Home`, `Experience`, `About`) close with an emerald `#2A9D6F` period echoing the `N•` BrandMark.
 - **Zero-Noise Copy Rule:** No middots (`·`), no double slashes (`//`), no decorative pills, no parenthetical section fluff (`(Introduction)`, `(What I built)`), and no gratuitous numerical indices.
 
 ---

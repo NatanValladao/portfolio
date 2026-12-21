@@ -23,7 +23,6 @@
   --ease-sheet: cubic-bezier(0.22, 1, 0.36, 1);
 
   --font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-serif: 'EB Garamond', Georgia, serif;
 }
 
 *, *::before, *::after {
@@ -92,11 +91,13 @@ code {
   color: var(--ink-primary);
 }
 
-.serif-em {
-  font-family: var(--font-serif);
-  font-style: italic;
+.title-setup {
   font-weight: 400;
-  letter-spacing: -0.02em;
+  color: var(--ink-muted);
+}
+
+.title-dot {
+  color: var(--accent);
 }
 
 .muted-label {
@@ -1253,7 +1254,7 @@ body[data-menu="open"] .page-shell > * {
 .craft-detail-title {
   margin: 0 0 14px;
   font-size: clamp(2rem, 3.4vw, 3.1rem);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.04;
   letter-spacing: -0.03em;
 }

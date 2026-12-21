@@ -116,16 +116,15 @@ export interface CaseSheet {
   restX: number;
   restRot: number;
   nextRoute?: RouteKey;
-  nextTitlePrefix?: string;
-  nextTitleEm?: string;
+  nextTitle?: string;
   ticketBg?: string;
 }
 
 export interface CaseStudyData {
   key: 'dito' | 'vip';
   statusBadge: string;
-  titlePrefix: string;
-  titleEm: string;
+  title: string;
+  titleSub?: string;
   rows: Array<{ label: string; value: string; tabular?: boolean }>;
   narrativePrimary: string;
   narrativeSecondary: string;
@@ -142,8 +141,8 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
   dito: {
     key: 'dito',
     statusBadge: 'Live product',
-    titlePrefix: 'Dito',
-    titleEm: 'mentoring',
+    title: 'Dito',
+    titleSub: 'mentoring',
     rows: [
       { label: 'Role', value: 'Founder, Brand, Front-End' },
       { label: 'Status', value: 'Live Product (natanvalladao.com.br)' },
@@ -198,8 +197,7 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
         kind: 'ticket',
         title: 'Next project',
         nextRoute: 'vip',
-        nextTitlePrefix: 'VIP',
-        nextTitleEm: 'Training',
+        nextTitle: 'VIP Training',
         ticketBg: 'var(--card-vip)',
         restX: 10,
         restRot: 2.2,
@@ -209,8 +207,7 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
   vip: {
     key: 'vip',
     statusBadge: 'Spec pitch',
-    titlePrefix: 'VIP',
-    titleEm: 'Training',
+    title: 'VIP Training',
     rows: [
       { label: 'Role', value: 'Design, Front-End Architecture' },
       { label: 'Status', value: 'Spec Pitch Concept' },
@@ -266,8 +263,7 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
         kind: 'ticket',
         title: 'Next project',
         nextRoute: 'dito',
-        nextTitlePrefix: 'Dito',
-        nextTitleEm: 'mentoring',
+        nextTitle: 'Dito',
         ticketBg: 'var(--card-dito)',
         restX: -10,
         restRot: -2,
@@ -278,18 +274,14 @@ export const CASE_STUDIES: Record<'dito' | 'vip', CaseStudyData> = {
 
 export interface CraftPillar {
   label: string;
-  titleBefore: string;
-  titleEm: string;
-  titleAfter: string;
+  title: string;
   bodyParts: Array<{ text: string; code?: boolean }>;
 }
 
 export const CRAFT_PILLARS: CraftPillar[] = [
   {
     label: 'Tokens before components',
-    titleBefore: 'Design tokens that ',
-    titleEm: 'survive',
-    titleAfter: ' handoff.',
+    title: 'Design tokens that survive handoff.',
     bodyParts: [
       {
         text: 'I lock down colors, type scales, contrast ratios, and custom SVGs in shared tokens before writing components, so any developer on your team can restyle pages without breaking layouts.',
@@ -298,9 +290,7 @@ export const CRAFT_PILLARS: CraftPillar[] = [
   },
   {
     label: 'Motion without jank',
-    titleBefore: '',
-    titleEm: 'Interactive',
-    titleAfter: ' motion at 60fps.',
+    title: 'Interactive motion at 60fps.',
     bodyParts: [
       {
         text: 'I run Matter.js, GSAP, and Lenis on GPU transforms only, disable hover lifts on touchscreens, and respect reduced-motion settings so animations stay smooth on real phones.',
@@ -309,9 +299,7 @@ export const CRAFT_PILLARS: CraftPillar[] = [
   },
   {
     label: 'Clean design handoff',
-    titleBefore: 'Your Figma file, built ',
-    titleEm: 'as designed',
-    titleAfter: '.',
+    title: 'Your Figma file, built as designed.',
     bodyParts: [
       {
         text: 'Spacing, type hierarchy, hover states, and responsive breakpoints make it into React and TypeScript intact, without an art director filing 40 QA tickets.',
@@ -320,9 +308,7 @@ export const CRAFT_PILLARS: CraftPillar[] = [
   },
   {
     label: 'Static builds & conversion',
-    titleBefore: 'Fast, tracked, ',
-    titleEm: 'easy',
-    titleAfter: ' to hand off.',
+    title: 'Fast, tracked, easy to hand off.',
     bodyParts: [
       {
         text: 'I ship prerendered Vite and Next.js builds to Cloudflare Workers or Vercel with JSON-LD SEO, GTM/GA4 tracking, and Vitest tests, so client sites load fast and cost nothing to host.',
